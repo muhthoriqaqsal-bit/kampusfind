@@ -30,20 +30,48 @@
     });
   });
 
-  // ===== Sumber data: Supabase jika tersedia, jika tidak localStorage =====
-  const db = window.supabaseClient || null;
+  // ===== Sumber data: Supabase (user_id + auth.uid) atau localStorage =====
+  let db = window.supabaseClient || null;
+  let userId = null;
   const cfgDb = window.KAMPUSFIND_SUPABASE || {};
   const tabelLaporan = cfgDb.tabelLaporan || 'laporan';
   const tabelNotifikasi = cfgDb.tabelNotifikasi || 'notifikasi';
   const bucketFoto = cfgDb.bucketFoto || 'foto-barang';
 
+  // Login anonim Supabase dipakai supaya ada auth.uid() tanpa mengubah
+  // alur login NIM. Kalah gagal (provider belum aktif), pakai localStorage.
+  async function siapkanAuth() {
+    try {
+      let { data: { session }, error } = await db.auth.getSession();
+      if (error) throw error;
+      if (!session) {
+        const hasil = await db.auth.signInAnonymously();
+        if (hasil.error) throw hasil.error;
+        session = hasil.data.session;
+      }
+      userId = session.user.id;
+      console.info('[KampusFind] Supabase user:', userId);
+    } catch (e) {
+      console.warn('[KampusFind] Login Supabase gagal, pakai localStorage:', e.message);
+      db = null;
+      userId = null;
+      muatLocalStorage();
+    }
+  }
+  const authReady = db ? siapkanAuth() : Promise.resolve();
+
   const STORAGE_KEY = 'kampusfind_laporan_saya';
   let laporanSaya = [];
-  if (!db) {
+  function muatLocalStorage() {
+    if (db) return;
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (Array.isArray(saved)) laporanSaya = saved;
     } catch (_) { /* localStorage tidak tersedia: tetap pakai memori */ }
+    try {
+      const savedNotif = JSON.parse(localStorage.getItem(NOTIF_KEY));
+      if (Array.isArray(savedNotif)) notifikasi = savedNotif;
+    } catch (_) {}
   }
 
   function simpanLaporan() {
@@ -54,12 +82,6 @@
   // ===== Notifikasi in-app (bisa diteruskan ke WhatsApp / email) =====
   const NOTIF_KEY = 'kampusfind_notifikasi';
   let notifikasi = [];
-  if (!db) {
-    try {
-      const savedNotif = JSON.parse(localStorage.getItem(NOTIF_KEY));
-      if (Array.isArray(savedNotif)) notifikasi = savedNotif;
-    } catch (_) {}
-  }
   function simpanNotifikasi() {
     if (db) return;
     try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifikasi)); } catch (_) {}
@@ -77,6 +99,7 @@
       foto: row.foto_url || '',
       penemu: row.penemu || '',
       ditemukanWaktu: row.ditemukan_waktu || '',
+      userId: row.user_id || '',
       waktu: row.waktu || ''
     };
   }
@@ -92,6 +115,7 @@
       foto_url: item.foto || null,
       penemu: item.penemu || null,
       ditemukan_waktu: item.ditemukanWaktu || null,
+      user_id: userId || null,
       waktu: item.waktu
     };
   }
@@ -106,6 +130,7 @@
       email_subject: n.emailSubject,
       email_body: n.emailBody,
       report_id: n.reportId,
+      user_id: n.userId || userId || null,
       read: !!n.read,
       waktu: n.waktu
     };
@@ -121,6 +146,7 @@
       emailSubject: row.email_subject || '',
       emailBody: row.email_body || '',
       reportId: row.report_id,
+      userId: row.user_id || '',
       read: !!row.read,
       waktu: row.waktu || ''
     };
@@ -171,7 +197,8 @@
 
   async function unggahFotoKeSupabase(file) {
     if (!db || !file) return '';
-    const namaFile = Date.now() + '-' + String(file.name || 'foto').replace(/[^a-zA-Z0-9._-]/g, '-');
+    const folder = userId || 'anon';
+    const namaFile = folder + '/' + Date.now() + '-' + String(file.name || 'foto').replace(/[^a-zA-Z0-9._-]/g, '-');
     const { error } = await db.storage.from(bucketFoto).upload(namaFile, file, { upsert: true });
     if (error) {
       console.warn('[KampusFind] Gagal unggah foto:', error.message);
@@ -263,9 +290,12 @@
 
   async function tambahNotif(jenis, item) {
     const isi = buatIsiNotif(jenis, item);
+    // Notifikasi "ditemukan" ditujukan ke pemilik laporan (bisa beda user)
+    const untukUserId = (jenis === 'ditemukan' && item.userId && item.userId !== userId)
+      ? item.userId : userId;
     const n = Object.assign({
       id: 'notif-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      jenis, waktu: waktuSingkat(), reportId: item.id, read: false
+      jenis, waktu: waktuSingkat(), reportId: item.id, userId: untukUserId, read: false
     }, isi);
     notifikasi.unshift(n);
     if (notifikasi.length > 30) notifikasi.length = 30;
@@ -695,6 +725,7 @@
 
     kirimLaporanBtn.disabled = true;
     try {
+      await authReady;
       const statusBtn = document.querySelector('.segmented-btn[data-seg].active');
       const laporanBaru = {
         id: 'lapor-' + Date.now(),
@@ -791,23 +822,32 @@
   document.getElementById('star-rating').addEventListener('mouseleave', () => paintStars(rating));
   document.getElementById('feedback-form').addEventListener('submit', (e) => { e.preventDefault(); showModal('feedback'); });
 
-  // Tampilkan data awal, lalu sinkron dari Supabase jika tersambung
+  // Tampilkan cache dulu, lalu ganti dengan data Supabase setelah auth siap
+  muatLocalStorage();
   renderBeranda();
   renderLaporanSaya();
   renderNotifikasi();
 
   if (db) {
-    muatDariSupabase();
-    // Realtime bisa memicu banyak event sekaligus; gabungkan jadi satu muat ulang
-    let timerMuatUlang = null;
-    function jadwalMuatUlang() {
-      clearTimeout(timerMuatUlang);
-      timerMuatUlang = setTimeout(muatDariSupabase, 250);
-    }
-    db.channel('kampusfind-perubahan')
-      .on('postgres_changes', { event: '*', schema: 'public', table: tabelLaporan }, jadwalMuatUlang)
-      .on('postgres_changes', { event: '*', schema: 'public', table: tabelNotifikasi }, jadwalMuatUlang)
-      .subscribe();
+    authReady.then(() => {
+      if (!db) {
+        renderBeranda();
+        renderLaporanSaya();
+        renderNotifikasi();
+        return;
+      }
+      muatDariSupabase();
+      // Realtime bisa memicu banyak event sekaligus; gabungkan jadi satu muat ulang
+      let timerMuatUlang = null;
+      function jadwalMuatUlang() {
+        clearTimeout(timerMuatUlang);
+        timerMuatUlang = setTimeout(muatDariSupabase, 250);
+      }
+      db.channel('kampusfind-perubahan')
+        .on('postgres_changes', { event: '*', schema: 'public', table: tabelLaporan }, jadwalMuatUlang)
+        .on('postgres_changes', { event: '*', schema: 'public', table: tabelNotifikasi }, jadwalMuatUlang)
+        .subscribe();
+    });
   }
 
   syncNav('screen-login');

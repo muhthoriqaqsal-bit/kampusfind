@@ -15,7 +15,9 @@ if (window.supabase && typeof window.supabase.createClient === 'function') {
   window.supabaseClient = window.supabase.createClient(
     window.SUPABASE_URL,
     window.SUPABASE_ANON_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } }
+    // Session dipertahankan supaya auth.uid() tetap ada setelah refresh.
+    // Aktifkan: Authentication -> Sign In / Providers -> Anonymous Sign-Ins = ON
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
   );
 } else {
   console.warn('[KampusFind] SDK Supabase belum dimuat — aplikasi memakai localStorage.');

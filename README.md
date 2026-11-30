@@ -25,11 +25,13 @@ Buka `index.html`, lalu lihat blok **PENGATURAN CEPAT** di dalam `<head>`:
 Perubahan di blok itu otomatis mengubah `<title>`, meta, teks ber-`data-text`, dan label ber-`data-nav-label`. Favicon diubah lewat baris `<link rel="icon" href="...">` di `<head>`.
 
 ## Koneksi Supabase (database + foto bersama)
-1. Buat project di https://supabase.com, lalu buka **SQL Editor → New query**, tempel isi `supabase-schema.sql`, klik **Run**. SQL ini membuat tabel `laporan`, `notifikasi`, mengaktifkan Realtime, RLS policy demo, **dan bucket `foto-barang`** (public). Aman dijalankan ulang.
-2. Buka `supabase-config.js`. Isi `window.SUPABASE_URL` dan `window.SUPABASE_ANON_KEY` dari **Project Settings → API** (publishable key aman di frontend; **jangan** pakai `service_role`).
-3. `index.html` sudah memuat SDK Supabase, lalu `supabase-config.js`, lalu `script.js` — **urutan ini jangan diubah**.
-4. Setelah key terisi, laporan + notifikasi tersimpan di tabel, foto di-upload ke bucket `foto-barang`, dan perubahan user lain muncul otomatis tanpa refresh (Realtime).
-5. Kalau key atau bucket belum ada, aplikasi otomatis memakai `localStorage` dan foto disimpan sebagai data URL — tidak error.
+1. Buat project di https://supabase.com.
+2. Aktifkan **Authentication → Sign In / Providers → Anonymous Sign-Ins = ON**. Ini dipakai supaya `auth.uid()` ada tanpa mengubah alur login NIM di aplikasi.
+3. Buka **SQL Editor → New query**, tempel isi `supabase-schema.sql`, klik **Run**. SQL ini membuat tabel `laporan` + `notifikasi` (ada kolom `user_id`), Realtime, RLS `auth.uid() = user_id`, trigger pembatas ubah laporan, **dan bucket `foto-barang`**. Aman dijalankan ulang.
+4. Buka `supabase-config.js`. Isi `window.SUPABASE_URL` dan `window.SUPABASE_ANON_KEY` dari **Project Settings → API** (publishable key aman di frontend; **jangan** pakai `service_role`).
+5. `index.html` sudah memuat SDK Supabase, lalu `supabase-config.js`, lalu `script.js` — **urutan ini jangan diubah**.
+6. Setelah aktif: laporan + notifikasi tersimpan di tabel, foto di-upload ke `foto-barang/<user_id>/...`, dan perubahan user lain muncul otomatis (Realtime). Semua user boleh baca feed Beranda, tapi hanya pemilik yang bisa hapus laporan/foto dan melihat notifikasinya.
+7. Kalau Anonymous Sign-Ins belum aktif / key belum diisi, aplikasi otomatis memakai `localStorage` dan foto jadi data URL — tidak error.
 
 ## Deploy ke Vercel (supaya dapat link https)
 Alamat `file:///C:/.../index.html` hanya berlaku di komputer sendiri. Supaya bisa dibuka orang lain, publish ke Vercel:
@@ -59,13 +61,19 @@ Catatan: `design-reference.html` hanya cadangan desain Figma dan tidak dipakai a
 - `styles.css` — seluruh gaya tampilan.
 - `script.js` — logika pindah halaman, login, kompres & upload foto, sinkron Supabase/Realtime (fallback `localStorage`), tampilkan laporan di Beranda & Riwayat, klaim "ditemukan", notifikasi WA/email, hapus laporan, filter pencarian, rating, dan popup.
 - `supabase-config.js` — URL project + publishable key + nama tabel/bucket, sekaligus membuat `window.supabaseClient`.
-- `supabase-schema.sql` — SQL siap jalankan di Supabase: tabel, Realtime, RLS demo, dan bucket `foto-barang`.
+- `supabase-schema.sql` — SQL siap jalankan di Supabase: tabel + `user_id`, Realtime, RLS `auth.uid()`, trigger, dan bucket `foto-barang`.
 - `design-reference.html` — cadangan file hasil export Figma asli (desain statis, tidak dijalankan).
 
 ## Catatan
 Data bawaan di Beranda masih **contoh/static** (disimpan di HTML). Laporan buatan user disimpan di Supabase (tabel `laporan` + `notifikasi`) dan foto di bucket `foto-barang`. Jika Supabase belum dikonfigurasi, aplikasi memakai `localStorage` browser.
 
-RLS di `supabase-schema.sql` memakai `using (true)` **khusus demo**: semua orang bisa melihat/mengubah data. Untuk production, tambahkan `user_id` dan ganti policy menjadi `auth.uid() = user_id`.
+RLS memakai `user_id uuid references auth.users` + `auth.uid()`:
+- **Baca feed laporan**: semua user yang login (supaya kartu barang tampil untuk semua).
+- **Tambah/hapus laporan & foto**: hanya pemilik (`auth.uid() = user_id`).
+- **Klaim "ditemukan"**: finder boleh mengubah status/penemu/waktu, tapi trigger `jaga_laporan_asing` melarang mengubah nama, kategori, lokasi, ciri, foto, atau `user_id` milik pemilik.
+- **Notifikasi**: hanya pemilik yang melihat/menandai dibaca/menghapus; notifikasi "ditemukan" untuk pemilik boleh dibuat oleh finder.
+
+Identitas memakai **Anonymous Sign-Ins**, jadi tiap browser dapat UUID tersendiri dan data tidak hilang setelah refresh. Jika browser dibersihkan / pindah perangkat, UID berubah — untuk akun permanen, nanti bisa di-upgrade ke email via `updateUser()` dengan UID yang sama.
 
 Foto dikompres ke maks. 720 px/JPEG kualitas 0,7 sebelum di-upload. Kalau bucket belum ada, foto jatuh ke data URL di database/localStorage — ukurannya lebih besar, jadi sebaiknya jalankan SQL schema agar bucket tersedia.
 
