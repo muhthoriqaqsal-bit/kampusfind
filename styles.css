@@ -155,6 +155,8 @@ input, textarea, select { font: inherit; }
 .header-top { padding: 8px 20px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .header-greeting { margin: 0; color: #BFDBFE; font-size: 11px; font-weight: 500; line-height: 16.5px; }
 .header-user { margin: 0; font-size: 16px; font-weight: 700; line-height: 24px; }
+.data-status { margin: 2px 0 0; font-size: 10px; font-weight: 700; color: var(--amber-dark); }
+.data-status.ok { color: var(--green); }
 .header-brand-row { padding: 26px 24px 0; }
 .header-brand { font-size: 24px; font-weight: 800; line-height: 32px; color: #fff; }
 .notif-btn {

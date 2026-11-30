@@ -50,11 +50,21 @@
         session = hasil.data.session;
       }
       userId = session.user.id;
+      const statusEl = document.getElementById('data-status');
+      if (statusEl) {
+        statusEl.textContent = 'Tersambung Supabase';
+        statusEl.classList.add('ok');
+      }
       console.info('[KampusFind] Supabase user:', userId);
     } catch (e) {
       console.warn('[KampusFind] Login Supabase gagal, pakai localStorage:', e.message);
       db = null;
       userId = null;
+      const statusEl = document.getElementById('data-status');
+      if (statusEl) {
+        statusEl.textContent = 'Mode lokal — data belum tersinkron';
+        statusEl.classList.remove('ok');
+      }
       muatLocalStorage();
     }
   }
