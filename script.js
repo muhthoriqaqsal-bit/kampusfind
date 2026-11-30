@@ -30,27 +30,164 @@
     });
   });
 
-  // ===== Laporan baru milik user (disimpan di browser) =====
+  // ===== Sumber data: Supabase jika tersedia, jika tidak localStorage =====
+  const db = window.supabaseClient || null;
+  const cfgDb = window.KAMPUSFIND_SUPABASE || {};
+  const tabelLaporan = cfgDb.tabelLaporan || 'laporan';
+  const tabelNotifikasi = cfgDb.tabelNotifikasi || 'notifikasi';
+  const bucketFoto = cfgDb.bucketFoto || 'foto-barang';
+
   const STORAGE_KEY = 'kampusfind_laporan_saya';
   let laporanSaya = [];
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (Array.isArray(saved)) laporanSaya = saved;
-  } catch (_) { /* localStorage tidak tersedia: tetap pakai memori */ }
+  if (!db) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(saved)) laporanSaya = saved;
+    } catch (_) { /* localStorage tidak tersedia: tetap pakai memori */ }
+  }
 
   function simpanLaporan() {
+    if (db) return; // Supabase menyimpan lewat insert/update/delete per laporan
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(laporanSaya)); } catch (_) {}
   }
 
   // ===== Notifikasi in-app (bisa diteruskan ke WhatsApp / email) =====
   const NOTIF_KEY = 'kampusfind_notifikasi';
   let notifikasi = [];
-  try {
-    const savedNotif = JSON.parse(localStorage.getItem(NOTIF_KEY));
-    if (Array.isArray(savedNotif)) notifikasi = savedNotif;
-  } catch (_) {}
+  if (!db) {
+    try {
+      const savedNotif = JSON.parse(localStorage.getItem(NOTIF_KEY));
+      if (Array.isArray(savedNotif)) notifikasi = savedNotif;
+    } catch (_) {}
+  }
   function simpanNotifikasi() {
+    if (db) return;
     try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifikasi)); } catch (_) {}
+  }
+
+  // ---- Helper Supabase ----
+  function dariBarisLaporan(row) {
+    return {
+      id: row.id,
+      nama: row.nama,
+      kategori: row.kategori || 'Lainnya',
+      status: row.status || 'hilang',
+      lokasi: row.lokasi || '',
+      ciri: row.ciri || '',
+      foto: row.foto_url || '',
+      penemu: row.penemu || '',
+      ditemukanWaktu: row.ditemukan_waktu || '',
+      waktu: row.waktu || ''
+    };
+  }
+
+  function keBarisLaporan(item) {
+    return {
+      id: item.id,
+      nama: item.nama,
+      kategori: item.kategori,
+      status: item.status,
+      lokasi: item.lokasi,
+      ciri: item.ciri,
+      foto_url: item.foto || null,
+      penemu: item.penemu || null,
+      ditemukan_waktu: item.ditemukanWaktu || null,
+      waktu: item.waktu
+    };
+  }
+
+  function keBarisNotifikasi(n) {
+    return {
+      id: n.id,
+      jenis: n.jenis,
+      judul: n.judul,
+      isi: n.isi,
+      wa: n.wa,
+      email_subject: n.emailSubject,
+      email_body: n.emailBody,
+      report_id: n.reportId,
+      read: !!n.read,
+      waktu: n.waktu
+    };
+  }
+
+  function dariBarisNotifikasi(row) {
+    return {
+      id: row.id,
+      jenis: row.jenis,
+      judul: row.judul,
+      isi: row.isi,
+      wa: row.wa || '',
+      emailSubject: row.email_subject || '',
+      emailBody: row.email_body || '',
+      reportId: row.report_id,
+      read: !!row.read,
+      waktu: row.waktu || ''
+    };
+  }
+
+  async function muatDariSupabase() {
+    if (!db) return;
+    const [laporan, notif] = await Promise.all([
+      db.from(tabelLaporan).select('*').order('created_at', { ascending: false }),
+      db.from(tabelNotifikasi).select('*').order('created_at', { ascending: false })
+    ]);
+    if (laporan.error) console.warn('[KampusFind] Gagal muat laporan:', laporan.error.message);
+    if (notif.error) console.warn('[KampusFind] Gagal muat notifikasi:', notif.error.message);
+    laporanSaya = (laporan.data || []).map(dariBarisLaporan);
+    notifikasi = (notif.data || []).map(dariBarisNotifikasi);
+    renderBeranda();
+    renderLaporanSaya();
+    renderNotifikasi();
+  }
+
+  async function simpanLaporanKeSupabase(item) {
+    if (!db) return;
+    const { error } = await db.from(tabelLaporan).insert([keBarisLaporan(item)]);
+    if (error) console.warn('[KampusFind] Gagal simpan laporan:', error.message);
+  }
+
+  async function updateLaporanDiSupabase(id, patch) {
+    if (!db) return;
+    const baris = {};
+    if (patch.status) baris.status = patch.status;
+    if (patch.penemu) baris.penemu = patch.penemu;
+    if (patch.ditemukanWaktu) baris.ditemukan_waktu = patch.ditemukanWaktu;
+    const { error } = await db.from(tabelLaporan).update(baris).eq('id', id);
+    if (error) console.warn('[KampusFind] Gagal update laporan:', error.message);
+  }
+
+  async function hapusLaporanDiSupabase(id) {
+    if (!db) return;
+    const { error } = await db.from(tabelLaporan).delete().eq('id', id);
+    if (error) console.warn('[KampusFind] Gagal hapus laporan:', error.message);
+  }
+
+  async function simpanNotifKeSupabase(n) {
+    if (!db) return;
+    const { error } = await db.from(tabelNotifikasi).insert([keBarisNotifikasi(n)]);
+    if (error) console.warn('[KampusFind] Gagal simpan notifikasi:', error.message);
+  }
+
+  async function unggahFotoKeSupabase(file) {
+    if (!db || !file) return '';
+    const namaFile = Date.now() + '-' + String(file.name || 'foto').replace(/[^a-zA-Z0-9._-]/g, '-');
+    const { error } = await db.storage.from(bucketFoto).upload(namaFile, file, { upsert: true });
+    if (error) {
+      console.warn('[KampusFind] Gagal unggah foto:', error.message);
+      return '';
+    }
+    return db.storage.from(bucketFoto).getPublicUrl(namaFile).data.publicUrl || '';
+  }
+
+  async function hapusFotoDiSupabase(urlFoto) {
+    if (!db || !urlFoto || urlFoto.indexOf('data:') === 0) return;
+    const penanda = '/object/public/' + bucketFoto + '/';
+    const pos = urlFoto.indexOf(penanda);
+    if (pos === -1) return;
+    const namaFile = decodeURIComponent(urlFoto.slice(pos + penanda.length).split('?')[0]);
+    const { error } = await db.storage.from(bucketFoto).remove([namaFile]);
+    if (error) console.warn('[KampusFind] Gagal hapus foto:', error.message);
   }
 
   const thumbByKategori = {
@@ -124,15 +261,17 @@
     };
   }
 
-  function tambahNotif(jenis, item) {
+  async function tambahNotif(jenis, item) {
     const isi = buatIsiNotif(jenis, item);
-    notifikasi.unshift(Object.assign({
+    const n = Object.assign({
       id: 'notif-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       jenis, waktu: waktuSingkat(), reportId: item.id, read: false
-    }, isi));
+    }, isi);
+    notifikasi.unshift(n);
     if (notifikasi.length > 30) notifikasi.length = 30;
-    simpanNotifikasi();
     renderNotifikasi();
+    await simpanNotifKeSupabase(n);
+    simpanNotifikasi();
   }
 
   function renderNotifikasi() {
@@ -302,26 +441,28 @@
     showScreen('screen-detail-laporan');
   }
 
-  function tandaiDitemukan(id) {
+  async function tandaiDitemukan(id) {
     const item = laporanSaya.find(x => x.id === id);
     if (!item || item.status === 'ditemukan') return;
     item.status = 'ditemukan';
     item.penemu = 'Andi (2025150065)';
     item.ditemukanWaktu = waktuSingkat();
-    simpanLaporan();
-    tambahNotif('ditemukan', item);
     renderBeranda();
     renderLaporanSaya();
     if (currentReportId === id) bukaDetailLaporan(id);
     showModal('ditemukan');
+    await updateLaporanDiSupabase(id, {
+      status: item.status, penemu: item.penemu, ditemukanWaktu: item.ditemukanWaktu
+    });
+    await tambahNotif('ditemukan', item);
+    simpanLaporan();
   }
 
-  function hapusLaporan(id) {
+  async function hapusLaporan(id) {
     if (!window.confirm('Hapus laporan ini dari riwayat?')) return;
+    const itemFoto = (laporanSaya.find(x => x.id === id) || {}).foto || '';
     laporanSaya = laporanSaya.filter(x => x.id !== id);
     notifikasi = notifikasi.filter(n => n.reportId !== id);
-    simpanLaporan();
-    simpanNotifikasi();
     renderBeranda();
     renderLaporanSaya();
     renderNotifikasi();
@@ -330,6 +471,10 @@
       showScreen('screen-riwayat-laporan');
     }
     showModal('hapus');
+    await hapusFotoDiSupabase(itemFoto);
+    await hapusLaporanDiSupabase(id);
+    simpanLaporan();
+    simpanNotifikasi();
   }
 
   const screens = document.querySelectorAll('.screen');
@@ -426,14 +571,20 @@
   // Buka/tutup panel notifikasi; tandai semua sudah dibaca saat dibuka
   const notifPanel = document.getElementById('notif-panel');
   const notifBtn = document.getElementById('notif-btn');
-  notifBtn.addEventListener('click', () => {
+  notifBtn.addEventListener('click', async () => {
     const akanDibuka = notifPanel.hidden;
     notifPanel.hidden = !akanDibuka;
     notifBtn.setAttribute('aria-expanded', String(akanDibuka));
     if (akanDibuka) {
       notifikasi.forEach(n => { n.read = true; });
-      simpanNotifikasi();
       renderNotifikasi();
+      if (db) {
+        await Promise.all(notifikasi.map(n =>
+          db.from(tabelNotifikasi).update({ read: true }).eq('id', n.id)
+        ));
+      } else {
+        simpanNotifikasi();
+      }
     }
   });
   document.getElementById('notif-close').addEventListener('click', () => {
@@ -467,8 +618,9 @@
       btn.classList.add('active'); btn.setAttribute('aria-selected', 'true');
     });
   });
-  // Foto diubah ke data URL yang dikompres supaya muat di localStorage
+  // Foto: data URL untuk pratinjau/localStorage, File asli untuk diunggah ke Supabase Storage
   let fotoSementara = '';
+  let fotoFileSementara = null;
   const photoInput = document.getElementById('photo-upload');
   const uploadLabel = document.getElementById('upload-label');
   const uploadPreview = document.getElementById('upload-preview');
@@ -508,6 +660,7 @@
   photoInput.addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
     fotoSementara = '';
+    fotoFileSementara = f || null;
     uploadPreview.hidden = true;
     uploadPreview.removeAttribute('src');
     uploadLabel.textContent = f ? f.name : 'Unggah Foto Barang';
@@ -536,36 +689,51 @@
   }
   laporNama.addEventListener('input', syncDuplicateWarning);
 
-  document.getElementById('lapor-form').addEventListener('submit', (e) => {
+  document.getElementById('lapor-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (syncDuplicateWarning()) { laporNama.focus(); return; }
 
-    const statusBtn = document.querySelector('.segmented-btn[data-seg].active');
-    const laporanBaru = {
-      id: 'lapor-' + Date.now(),
-      nama: (laporNama.value || '').trim() || 'Barang tanpa nama',
-      kategori: document.getElementById('lapor-kategori').value,
-      status: statusBtn ? statusBtn.dataset.seg : 'hilang',
-      lokasi: (document.getElementById('lapor-lokasi').value || '').trim(),
-      ciri: (document.getElementById('lapor-ciri').value || '').trim(),
-      foto: fotoSementara,
-      waktu: waktuSingkat()
-    };
-    laporanSaya.push(laporanBaru);
-    simpanLaporan();
-    tambahNotif(laporanBaru.status === 'ditemukan' ? 'ditemukan' : 'hilang', laporanBaru);
-    renderBeranda();
-    renderLaporanSaya();
+    kirimLaporanBtn.disabled = true;
+    try {
+      const statusBtn = document.querySelector('.segmented-btn[data-seg].active');
+      const laporanBaru = {
+        id: 'lapor-' + Date.now(),
+        nama: (laporNama.value || '').trim() || 'Barang tanpa nama',
+        kategori: document.getElementById('lapor-kategori').value,
+        status: statusBtn ? statusBtn.dataset.seg : 'hilang',
+        lokasi: (document.getElementById('lapor-lokasi').value || '').trim(),
+        ciri: (document.getElementById('lapor-ciri').value || '').trim(),
+        foto: fotoSementara,
+        waktu: waktuSingkat()
+      };
 
-    // Foto habis dipakai, kosongkan untuk laporan berikutnya
-    fotoSementara = '';
-    photoInput.value = '';
-    uploadLabel.textContent = 'Unggah Foto Barang';
-    uploadPreview.hidden = true;
-    uploadPreview.removeAttribute('src');
+      // Di Supabase, foto diunggah ke Storage dan yang disimpan adalah URL-nya
+      if (db && fotoFileSementara) {
+        const urlFoto = await unggahFotoKeSupabase(fotoFileSementara);
+        if (urlFoto) laporanBaru.foto = urlFoto;
+      }
 
-    showModal('laporan');
-    setTimeout(() => showScreen('screen-riwayat-laporan'), 1400);
+      laporanSaya.push(laporanBaru);
+      renderBeranda();
+      renderLaporanSaya();
+
+      await simpanLaporanKeSupabase(laporanBaru);
+      await tambahNotif(laporanBaru.status === 'ditemukan' ? 'ditemukan' : 'hilang', laporanBaru);
+      simpanLaporan();
+
+      // Foto habis dipakai, kosongkan untuk laporan berikutnya
+      fotoSementara = '';
+      fotoFileSementara = null;
+      photoInput.value = '';
+      uploadLabel.textContent = 'Unggah Foto Barang';
+      uploadPreview.hidden = true;
+      uploadPreview.removeAttribute('src');
+
+      showModal('laporan');
+      setTimeout(() => showScreen('screen-riwayat-laporan'), 1400);
+    } finally {
+      kirimLaporanBtn.disabled = false;
+    }
   });
 
   // Claim
@@ -623,9 +791,24 @@
   document.getElementById('star-rating').addEventListener('mouseleave', () => paintStars(rating));
   document.getElementById('feedback-form').addEventListener('submit', (e) => { e.preventDefault(); showModal('feedback'); });
 
-  // Tampilkan laporan & notifikasi yang sudah disimpan sejak halaman dibuka
+  // Tampilkan data awal, lalu sinkron dari Supabase jika tersambung
   renderBeranda();
   renderLaporanSaya();
   renderNotifikasi();
+
+  if (db) {
+    muatDariSupabase();
+    // Realtime bisa memicu banyak event sekaligus; gabungkan jadi satu muat ulang
+    let timerMuatUlang = null;
+    function jadwalMuatUlang() {
+      clearTimeout(timerMuatUlang);
+      timerMuatUlang = setTimeout(muatDariSupabase, 250);
+    }
+    db.channel('kampusfind-perubahan')
+      .on('postgres_changes', { event: '*', schema: 'public', table: tabelLaporan }, jadwalMuatUlang)
+      .on('postgres_changes', { event: '*', schema: 'public', table: tabelNotifikasi }, jadwalMuatUlang)
+      .subscribe();
+  }
+
   syncNav('screen-login');
 })();

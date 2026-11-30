@@ -1,6 +1,7 @@
 -- ============================================================
 -- SUPABASE SCHEMA — KampusFind
 -- Cara: Supabase Dashboard -> SQL Editor -> New query -> paste -> Run
+-- File ini AMAN dijalankan ulang (idempotent).
 -- ============================================================
 
 -- 1. Tabel laporan barang
@@ -34,9 +35,21 @@ create table if not exists public.notifikasi (
 );
 
 -- 3. Realtime: perubahan langsung muncul di aplikasi tanpa refresh
--- Kalau error "already member", abaikan saja.
-alter publication supabase_realtime add table public.laporan;
-alter publication supabase_realtime add table public.notifikasi;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'laporan'
+  ) then
+    alter publication supabase_realtime add table public.laporan;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'notifikasi'
+  ) then
+    alter publication supabase_realtime add table public.notifikasi;
+  end if;
+end $$;
 
 -- 4. Row Level Security (RLS) untuk DEMO
 -- Policy using(true) hanya untuk prototype tanpa login.
@@ -45,21 +58,32 @@ alter publication supabase_realtime add table public.notifikasi;
 alter table public.laporan enable row level security;
 alter table public.notifikasi enable row level security;
 
+drop policy if exists "demo_read_laporan"   on public.laporan;
+drop policy if exists "demo_insert_laporan" on public.laporan;
+drop policy if exists "demo_update_laporan" on public.laporan;
+drop policy if exists "demo_delete_laporan" on public.laporan;
 create policy "demo_read_laporan"   on public.laporan   for select using (true);
 create policy "demo_insert_laporan" on public.laporan   for insert with check (true);
 create policy "demo_update_laporan" on public.laporan   for update using (true);
 create policy "demo_delete_laporan" on public.laporan   for delete using (true);
 
+drop policy if exists "demo_read_notifikasi"   on public.notifikasi;
+drop policy if exists "demo_insert_notifikasi" on public.notifikasi;
+drop policy if exists "demo_update_notifikasi" on public.notifikasi;
+drop policy if exists "demo_delete_notifikasi" on public.notifikasi;
 create policy "demo_read_notifikasi"   on public.notifikasi for select using (true);
 create policy "demo_insert_notifikasi" on public.notifikasi for insert with check (true);
 create policy "demo_update_notifikasi" on public.notifikasi for update using (true);
 create policy "demo_delete_notifikasi" on public.notifikasi for delete using (true);
 
--- 5. Storage bucket untuk foto barang
--- Buat dulu bucket di Dashboard -> Storage -> New bucket:
---   Nama: foto-barang
---   Centang: Public bucket
--- Lalu jalankan policy ini di SQL Editor:
+-- 5. Storage bucket untuk foto barang (dibuat otomatis, tidak perlu klik manual)
+insert into storage.buckets (id, name, public)
+values ('foto-barang', 'foto-barang', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "foto_barang_public_read"   on storage.objects;
+drop policy if exists "foto_barang_anon_upload"   on storage.objects;
+drop policy if exists "foto_barang_anon_delete"   on storage.objects;
 create policy "foto_barang_public_read" on storage.objects
   for select using (bucket_id = 'foto-barang');
 create policy "foto_barang_anon_upload" on storage.objects
