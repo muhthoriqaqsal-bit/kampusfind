@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- ============================================================
+       PENGATURAN CEPAT — SEMUA NAMA & LINK DIUBAH DI SINI
+       ------------------------------------------------------------
+       1. appName     = nama aplikasi (tab browser, judul, header, login)
+       2. appShort    = inisial di logo kotak (misal: KF)
+       3. tagline     = subtitle di halaman masuk
+       4. description = ringkasan website / saat link dibagikan
+       5. nav         = nama tombol pada navigasi bawah (semua halaman)
+       Catatan: nilai di bawah otomatis menimpa <title>, meta, dan teks
+       yang ditandai data-text / data-nav-label di file ini.
+       ============================================================ -->
+  <script>
+    window.KAMPUSFIND_CONFIG = {
+      appName: 'KampusFind',
+      appShort: 'KF',
+      tagline: 'Sistem Barang Hilang & Ditemukan',
+      description: 'KampusFind: sistem barang hilang dan ditemukan di lingkungan kampus.',
+      ogTitle: 'KampusFind - Barang Hilang & Ditemukan',
+      ogDescription: 'Lapor, cari, dan klaim barang hilang di kampus.',
+      themeColor: '#1E3A8A',
+      footer: 'Portal Layanan Terpadu Kampus • Kelompok 6',
+
+      // Nama tombol navigasi bawah (berlaku di semua halaman)
+      nav: {
+        home: 'Beranda',
+        lapor: '+ Lapor',
+        riwayat: 'Riwayat',
+        feedback: 'Feedback'
+      }
+    };
+  </script>
+
+  <!-- Nama tab/browser (diisi otomatis dari appName di atas) -->
+  <title>KampusFind - Barang Hilang &amp; Ditemukan</title>
+
+  <!-- Deskripsi & judul saat link dibagikan (diisi otomatis dari pengaturan) -->
+  <meta name="description" content="KampusFind: sistem barang hilang dan ditemukan di lingkungan kampus.">
+  <meta name="theme-color" content="#1E3A8A">
+  <meta property="og:title" content="KampusFind - Barang Hilang &amp; Ditemukan">
+  <meta property="og:description" content="Lapor, cari, dan klaim barang hilang di kampus.">
+  <meta property="og:type" content="website">
+
+  <!-- IKON TAB BROWSER (ganti href jika punya file gambar sendiri) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%231E3A8A'/%3E%3Ctext%20x='32'%20y='43'%20text-anchor='middle'%20font-family='Arial'%20font-size='30'%20font-weight='bold'%20fill='white'%3EKF%3C/text%3E%3C/svg%3E">
+
+  <!-- FILE TAMPILAN & LOGIKA (biasanya tidak perlu diubah) -->
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <!-- Kumpulan ikon SVG supaya tidak bergantung pada gambar internet -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 16V10a6 6 0 1 0-12 0v6l-2 2h16l-2-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6m0 3h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8 12 2.7 2.7L16 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8m-4-4h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Z" fill="currentColor"/><path d="m8.5 12 2.3 2.3L15.8 9.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-charger" viewBox="0 0 48 48"><rect x="10" y="10" width="21" height="27" rx="5" fill="#1E293B"/><rect x="14" y="14" width="13" height="10" rx="2" fill="#334155"/><path d="M31 19h5a3 3 0 0 1 3 3v3" fill="none" stroke="#0F172A" stroke-width="3"/><circle cx="39" cy="30" r="4" fill="#0F172A"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 48 48"><rect x="7" y="14" width="34" height="24" rx="5" fill="#78350F"/><rect x="7" y="19" width="34" height="19" rx="5" fill="none" stroke="#B45309" stroke-width="1.5"/><rect x="30" y="25" width="11" height="8" rx="2" fill="#92400E" stroke="#FDE68A"/><circle cx="37" cy="29" r="1.5" fill="#FDE68A"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+
+    <!-- ======================= LOGIN ======================= -->
+    <div class="screen active" id="screen-login">
+      <div class="status-bar">
+        <span>09:41</span><span class="status-notch"></span>
+        <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+      </div>
+      <div class="login-hero">
+        <div class="login-brand">
+          <div class="brand-logo" data-text="appShort">KF</div>
+          <svg class="brand-img" viewBox="0 0 24 24" aria-label="Logo KampusFind"><use href="#i-shield"/></svg>
+        </div>
+        <h1 class="login-title" data-text="appName">KampusFind</h1>
+        <p class="login-subtitle" data-text="tagline">Sistem Barang Hilang &amp; Ditemukan</p>
+      </div>
+      <form class="login-card" id="login-form" novalidate>
+        <h2>Masuk Akun Kampus</h2>
+        <p class="muted">Silakan masuk menggunakan kredensial akademik</p>
+        <div class="form-stack">
+          <label class="field">
+            <span class="field-label">NIM / NIDN</span>
+            <span class="input-wrap">
+              <span class="input-icon"><svg width="16" height="16"><use href="#i-user"/></svg></span>
+              <input id="login-id" type="text" inputmode="numeric" autocomplete="username" value="2025150065" placeholder="2025150065">
+            </span>
+          </label>
+          <div class="field">
+            <label class="field-label" for="login-password">Kata Sandi</label>
+            <span class="input-wrap">
+              <span class="input-icon"><svg width="16" height="16"><use href="#i-lock"/></svg></span>
+              <input id="login-password" type="password" autocomplete="current-password" value="rahasia123" placeholder="••••••••••">
+              <button class="input-action" id="toggle-password" type="button" aria-label="Tampilkan kata sandi">
+                <svg width="16" height="16"><use href="#i-eye"/></svg>
+              </button>
+            </span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:16px">
+          Masuk Sekarang <svg width="16" height="16"><use href="#i-arrow"/></svg>
+        </button>
+        <div class="alert alert-error" id="login-error" role="alert">
+          <svg width="16" height="16"><use href="#i-alert"/></svg>
+          <span>NIM/NIDN tidak terdaftar atau kata sandi salah.</span>
+        </div>
+        <p class="login-footer" data-text="footer">Portal Layanan Terpadu Kampus • Kelompok 6</p>
+      </form>
+    </div>
+
+    <!-- ======================= BERANDA ======================= -->
+    <div class="screen" id="screen-home">
+      <header class="app-header">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-top">
+          <div>
+            <p class="header-greeting">Selamat Datang,</p>
+            <p class="header-user">Halo, Andi (2025150065)</p>
+          </div>
+          <button class="notif-btn" type="button" aria-label="Notifikasi">
+            <svg width="18" height="18"><use href="#i-bell"/></svg>
+            <span class="notif-badge">1</span>
+          </button>
+        </div>
+        <div class="search-bar" role="button" tabindex="0" data-target="screen-search" aria-label="Cari charger, dompet, KTM">
+          <svg width="16" height="16"><use href="#i-search"/></svg>
+          <span>Cari charger, dompet, KTM...</span>
+        </div>
+      </header>
+
+      <div class="screen-content">
+        <button class="smart-match" type="button" data-target="screen-detail-charger">
+          <span class="smart-match-icon"><svg width="18" height="18" style="color:#fff"><use href="#i-check"/></svg></span>
+          <span class="smart-match-body">
+            <span class="smart-match-row"><strong>Smart Match Ditemukan!</strong><span class="smart-match-link">Lihat →</span></span>
+            <span class="smart-match-desc">1 Charger cocok dengan laporan Anda</span>
+          </span>
+        </button>
+
+        <div class="section-head">
+          <h2>Laporan Terbaru Kampus</h2>
+          <span class="muted-small">3 barang</span>
+        </div>
+
+        <div class="item-list">
+          <button class="item-card" type="button" data-target="screen-detail-charger">
+            <span class="item-thumb thumb-charger"><svg width="40" height="40"><use href="#i-charger"/></svg></span>
+            <span class="item-body">
+              <span class="badge badge-found">DITEMUKAN</span>
+              <strong class="item-title">Charger Laptop Asus 65W</strong>
+              <span class="item-meta">Perpustakaan Lt. 2 • 2 jam lalu</span>
+            </span>
+          </button>
+          <button class="item-card" type="button" data-target="screen-detail-dompet">
+            <span class="item-thumb thumb-wallet"><svg width="40" height="40"><use href="#i-wallet"/></svg></span>
+            <span class="item-body">
+              <span class="badge badge-lost">HILANG</span>
+              <strong class="item-title">Dompet Kulit Cokelat</strong>
+              <span class="item-meta">Kantin Pusat • 4 jam lalu</span>
+            </span>
+          </button>
+          <button class="item-card" type="button" data-target="screen-detail-ktm">
+            <span class="item-thumb thumb-ktm">
+              <span class="ktm-mock"><span class="ktm-bar"></span><span class="ktm-photo"></span><span class="ktm-line"></span><span class="ktm-line short"></span></span>
+              <span class="blur-tag">BLUR</span>
+            </span>
+            <span class="item-body">
+              <span class="badge badge-found">DITEMUKAN</span>
+              <strong class="item-title">KTM Mahasiswa Teknik</strong>
+              <span class="item-meta">Parkiran Gedung B • Kemarin</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item active" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= DETAIL CHARGER ======================= -->
+    <div class="screen" id="screen-detail-charger">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="subpage-bar">
+        <button class="back-btn" type="button" data-back aria-label="Kembali"><svg width="18" height="18"><use href="#i-back"/></svg></button>
+        <h1>Detail Barang Ditemukan</h1><span class="back-btn-spacer"></span>
+      </div>
+      <div class="screen-content detail-content">
+        <div class="detail-hero hero-charger">
+          <svg width="150" height="104" viewBox="0 0 150 104" aria-label="Ilustrasi charger">
+            <rect x="51" y="30" width="54" height="37" rx="7" fill="#0F172A"/>
+            <rect x="55" y="34" width="46" height="30" rx="5" fill="#1E293B"/>
+            <text x="78" y="53" text-anchor="middle" fill="#94A3B8" font-size="9" font-weight="700">ASUS</text>
+            <path d="M105 42h22a10 10 0 0 1 10 10v4" fill="none" stroke="#1E293B" stroke-width="5"/>
+            <rect x="132" y="52" width="12" height="20" rx="3" fill="#0F172A"/>
+            <rect x="28" y="47" width="7" height="29" rx="3" fill="#334155"/>
+            <rect x="35" y="64" width="21" height="13" rx="4" fill="none" stroke="#1E293B" stroke-width="4"/>
+          </svg>
+        </div>
+        <div class="detail-head">
+          <span class="badge badge-found">DITEMUKAN</span>
+          <h2>Charger Laptop Asus 65W</h2>
+          <p class="location"><svg width="13" height="13"><use href="#i-pin"/></svg> Perpustakaan Lt. 2</p>
+        </div>
+        <div class="privacy-note">
+          <span class="privacy-icon"><svg width="14" height="14"><use href="#i-lock"/></svg></span>
+          <p>Kontak penemu disembunyikan hingga klaim diverifikasi admin</p>
+        </div>
+        <div class="claim-card">
+          <h3>Ajukan Klaim Kepemilikan</h3>
+          <label class="field">
+            <span class="field-label-sm">Bukti Ciri Khusus</span>
+            <span class="input-wrap"><input type="text" value="Ada stiker kecil bertuliskan ANDI di adaptor"></span>
+          </label>
+          <span class="file-chip"><svg width="13" height="13"><use href="#i-check"/></svg> bukti_nota_charger.jpg</span>
+          <button class="btn btn-primary btn-block claim-submit" type="button">Kirim Pengajuan Klaim</button>
+        </div>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item active" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= DETAIL DOMPET ======================= -->
+    <div class="screen" id="screen-detail-dompet">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="subpage-bar">
+        <button class="back-btn" type="button" data-back aria-label="Kembali"><svg width="18" height="18"><use href="#i-back"/></svg></button>
+        <h1>Detail Barang Ditemukan</h1><span class="back-btn-spacer"></span>
+      </div>
+      <div class="screen-content detail-content">
+        <div class="detail-hero hero-wallet">
+          <svg width="150" height="104" viewBox="0 0 150 104" aria-label="Ilustrasi dompet">
+            <rect x="28" y="28" width="98" height="74" rx="7" fill="#78350F"/>
+            <rect x="28" y="37" width="98" height="65" rx="7" fill="none" stroke="#B45309" stroke-width="1.5"/>
+            <rect x="86" y="55" width="40" height="24" rx="4" fill="#92400E" stroke="#FDE68A"/>
+            <circle cx="118" cy="67" r="3" fill="#FDE68A"/>
+          </svg>
+        </div>
+        <div class="detail-head">
+          <span class="badge badge-lost">HILANG</span>
+          <h2>Dompet Kulit Coklat</h2>
+          <p class="location"><svg width="13" height="13"><use href="#i-pin"/></svg> Kantin Pusat</p>
+        </div>
+        <div class="privacy-note">
+          <span class="privacy-icon"><svg width="14" height="14"><use href="#i-lock"/></svg></span>
+          <p>Kontak penemu disembunyikan hingga klaim diverifikasi admin</p>
+        </div>
+        <div class="claim-card">
+          <h3>Ajukan Klaim Kepemilikan</h3>
+          <label class="field">
+            <span class="field-label-sm">Bukti Ciri Khusus</span>
+            <span class="input-wrap"><input type="text" value="Warna coklat ada Buletan kuning"></span>
+          </label>
+          <span class="file-chip"><svg width="13" height="13"><use href="#i-check"/></svg> bukti_Dompet.jpg</span>
+          <button class="btn btn-primary btn-block claim-submit" type="button">Kirim Pengajuan Klaim</button>
+        </div>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item active" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= DETAIL KTM ======================= -->
+    <div class="screen" id="screen-detail-ktm">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="subpage-bar">
+        <button class="back-btn" type="button" data-back aria-label="Kembali"><svg width="18" height="18"><use href="#i-back"/></svg></button>
+        <h1>Detail Barang Ditemukan</h1><span class="back-btn-spacer"></span>
+      </div>
+      <div class="screen-content detail-content">
+        <div class="detail-hero hero-ktm">
+          <span class="ktm-large"><span class="ktm-bar"></span><span class="ktm-photo"></span><span class="ktm-line"></span><span class="ktm-line short"></span></span>
+          <span class="blur-tag blur-tag-lg">BLUR</span>
+        </div>
+        <div class="detail-head">
+          <span class="badge badge-found">DITEMUKAN</span>
+          <h2>KTM Mahasiswa Teknik</h2>
+          <p class="location"><svg width="13" height="13"><use href="#i-pin"/></svg> Parkiran Gedung B</p>
+        </div>
+        <div class="privacy-note">
+          <span class="privacy-icon"><svg width="14" height="14"><use href="#i-lock"/></svg></span>
+          <p>Kontak penemu disembunyikan hingga klaim diverifikasi admin</p>
+        </div>
+        <div class="claim-card">
+          <h3>Ajukan Klaim Kepemilikan</h3>
+          <label class="field">
+            <span class="field-label-sm">Bukti Ciri Khusus</span>
+            <span class="input-wrap"><input type="text" value="Deengan NIM 2025150065"></span>
+          </label>
+          <span class="file-chip"><svg width="13" height="13"><use href="#i-check"/></svg> bukti_KTM.jpg</span>
+          <button class="btn btn-primary btn-block claim-submit" type="button">Kirim Pengajuan Klaim</button>
+        </div>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item active" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= BUAT LAPORAN ======================= -->
+    <div class="screen" id="screen-lapor">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="subpage-bar">
+        <button class="back-btn" type="button" data-back aria-label="Kembali"><svg width="18" height="18"><use href="#i-back"/></svg></button>
+        <h1>Buat Laporan Barang</h1><span class="back-btn-spacer"></span>
+      </div>
+      <div class="screen-content">
+        <div class="segmented">
+          <button class="segmented-btn active" type="button" data-seg="hilang">Barang Hilang</button>
+          <button class="segmented-btn" type="button" data-seg="ditemukan">Barang Ditemukan</button>
+        </div>
+
+        <form class="form-card card" id="lapor-form">
+          <label class="field">
+            <span class="field-label">Nama Barang</span>
+            <span class="input-wrap"><input id="lapor-nama" type="text" placeholder="Contoh: Charger Laptop Asus 65W" required></span>
+          </label>
+          <label class="field">
+            <span class="field-label">Kategori</span>
+            <span class="input-wrap select-wrap">
+              <select>
+                <option>Charger</option><option>Dompet</option><option>KTM</option><option>Lainnya</option>
+              </select>
+              <span class="select-caret">⌄</span>
+            </span>
+          </label>
+          <label class="field">
+            <span class="field-label">Lokasi Kejadian</span>
+            <span class="input-wrap"><span class="input-icon blue"><svg width="14" height="14"><use href="#i-pin"/></svg></span><input type="text" value="Perpustakaan Lt. 2" required></span>
+          </label>
+          <label class="field secret-box">
+            <span class="secret-head"><svg width="13" height="13"><use href="#i-lock"/></svg> Ciri Khusus (Rahasia)</span>
+            <span class="input-wrap white"><input type="text" value="Ada stiker nama ANDI di adaptor"></span>
+          </label>
+          <label class="upload-box" for="photo-upload">
+            <svg width="20" height="20"><use href="#i-upload"/></svg>
+            <span id="upload-label">Unggah Foto Barang</span>
+          </label>
+          <input id="photo-upload" type="file" accept="image/*" hidden>
+          <div class="alert alert-error" id="duplicate-warning" role="alert">
+            <svg width="14" height="14"><use href="#i-alert"/></svg>
+            <span>Cek Duplikat: Laporan serupa sudah ada di sistem. Ubah nama barang atau cek halaman pencarian.</span>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Kirim Laporan</button>
+        </form>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item active" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= RIWAYAT: KLAIM ======================= -->
+    <div class="screen" id="screen-riwayat-klaim">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="screen-content">
+        <div class="segmented">
+          <button class="segmented-btn" type="button" data-riwayat="laporan">Laporan Saya</button>
+          <button class="segmented-btn active" type="button" data-riwayat="klaim">Klaim Saya</button>
+        </div>
+        <div class="claim-status-card">
+          <span class="status-pill"><svg width="12" height="12"><use href="#i-check"/></svg> KLAIM DISETUJUI ADMIN</span>
+          <h2>Charger Laptop Asus 65W</h2>
+          <p class="location approved"><svg width="13" height="13"><use href="#i-pin"/></svg> Pos Keamanan Rektorat Lt. 1</p>
+          <p class="success-message">Terimakasih telah bekerja sama dengan kami untuk menemukan barang yang hilang</p>
+        </div>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item active" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= RIWAYAT: LAPORAN KOSONG ======================= -->
+    <div class="screen" id="screen-riwayat-laporan-empty">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="screen-content">
+        <div class="segmented">
+          <button class="segmented-btn active" type="button" data-riwayat="laporan">Laporan Saya</button>
+          <button class="segmented-btn" type="button" data-riwayat="klaim">Klaim Saya</button>
+        </div>
+        <div class="empty-card">
+          <svg class="empty-icon" width="96" height="96"><use href="#i-search"/></svg>
+          <h2>Belum Ada Laporan Yang Diajukan</h2>
+          <p>Masuk ke halaman lapor untuk membuat laporan</p>
+          <button class="btn btn-green" type="button" data-target="screen-lapor">Buka Halaman Lapor</button>
+        </div>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item active" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= RIWAYAT: DAFTAR LAPORAN ======================= -->
+    <div class="screen" id="screen-riwayat-laporan">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="screen-content">
+        <div class="segmented">
+          <button class="segmented-btn active" type="button" data-riwayat="laporan">Laporan Saya</button>
+          <button class="segmented-btn" type="button" data-riwayat="klaim">Klaim Saya</button>
+        </div>
+        <div class="item-list">
+          <div class="item-card static">
+            <span class="item-thumb thumb-wallet muted-thumb"><svg width="40" height="40"><use href="#i-wallet"/></svg></span>
+            <span class="item-body">
+              <span class="badge badge-claimed">SUDAH DI KLAIM</span>
+              <strong class="item-title">Dompet Kulit Cokelat</strong>
+              <span class="item-meta">Kantin Pusat • 4 jam lalu</span>
+            </span>
+          </div>
+          <div class="item-card static">
+            <span class="item-thumb thumb-ktm">
+              <span class="ktm-mock"><span class="ktm-bar"></span><span class="ktm-photo"></span><span class="ktm-line"></span><span class="ktm-line short"></span></span>
+              <span class="blur-tag">BLUR</span>
+            </span>
+            <span class="item-body">
+              <span class="badge badge-claimed">SUDAH DI KLAIM</span>
+              <strong class="item-title">KTM Mahasiswa Teknik</strong>
+              <span class="item-meta">Parkiran Gedung B • Kemarin</span>
+            </span>
+          </div>
+          <div class="item-card static">
+            <span class="item-thumb thumb-charger"><svg width="40" height="40"><use href="#i-charger"/></svg></span>
+            <span class="item-body">
+              <span class="badge badge-claimed">SUDAH DI KLAIM</span>
+              <strong class="item-title">Charger Laptop Asus 65W</strong>
+              <span class="item-meta">Perpustakaan Lt. 2 • 2 jam lalu</span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item active" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= PENCARIAN ======================= -->
+    <div class="screen" id="screen-search">
+      <header class="app-header">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="search-header-row">
+          <button class="back-btn light" type="button" data-back aria-label="Kembali"><svg width="18" height="18"><use href="#i-back"/></svg></button>
+          <label class="search-bar static">
+            <svg width="16" height="16"><use href="#i-search"/></svg>
+            <input id="search-input" type="search" placeholder="Cari charger, dompet, KTM..." autocomplete="off">
+          </label>
+        </div>
+      </header>
+      <div class="screen-content">
+        <div class="chips" id="search-chips" role="group" aria-label="Filter kategori">
+          <button class="chip active" type="button" data-filter="all" aria-pressed="true">Semua</button>
+          <button class="chip" type="button" data-filter="charger">Charger</button>
+          <button class="chip" type="button" data-filter="dompet">Dompet</button>
+          <button class="chip" type="button" data-filter="ktm">KTM</button>
+        </div>
+        <div class="item-list" id="search-list">
+          <button class="item-card" type="button" data-category="charger" data-target="screen-detail-charger">
+            <span class="item-thumb thumb-charger"><svg width="40" height="40"><use href="#i-charger"/></svg></span>
+            <span class="item-body">
+              <span class="badge badge-found">DITEMUKAN</span>
+              <strong class="item-title">Charger Laptop Asus 65W</strong>
+              <span class="item-meta">Perpustakaan Lt. 2 • 2 jam lalu</span>
+            </span>
+          </button>
+          <button class="item-card" type="button" data-category="dompet" data-target="screen-detail-dompet">
+            <span class="item-thumb thumb-wallet"><svg width="40" height="40"><use href="#i-wallet"/></svg></span>
+            <span class="item-body">
+              <span class="badge badge-lost">HILANG</span>
+              <strong class="item-title">Dompet Kulit Cokelat</strong>
+              <span class="item-meta">Kantin Pusat • 4 jam lalu</span>
+            </span>
+          </button>
+          <button class="item-card" type="button" data-category="ktm" data-target="screen-detail-ktm">
+            <span class="item-thumb thumb-ktm">
+              <span class="ktm-mock"><span class="ktm-bar"></span><span class="ktm-photo"></span><span class="ktm-line"></span><span class="ktm-line short"></span></span>
+              <span class="blur-tag">BLUR</span>
+            </span>
+            <span class="item-body">
+              <span class="badge badge-found">DITEMUKAN</span>
+              <strong class="item-title">KTM Mahasiswa Teknik</strong>
+              <span class="item-meta">Parkiran Gedung B • Kemarin</span>
+            </span>
+          </button>
+        </div>
+        <button class="add-report-card" type="button" data-target="screen-lapor">
+          <svg width="22" height="22"><use href="#i-plus"/></svg> Tambah Barang Hilang
+        </button>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item active" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= FEEDBACK ======================= -->
+    <div class="screen" id="screen-feedback">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="subpage-bar">
+        <button class="back-btn" type="button" data-back aria-label="Kembali"><svg width="18" height="18"><use href="#i-back"/></svg></button>
+        <h1>Kritik &amp; Saran Layanan</h1><span class="back-btn-spacer"></span>
+      </div>
+      <div class="screen-content">
+        <form class="form-card card feedback-card" id="feedback-form">
+          <h2>Bagaimana pengalaman Anda?</h2>
+          <p class="muted center">Berikan penilaian untuk evaluasi layanan sistem kampus</p>
+          <div class="stars" id="star-rating" role="group" aria-label="Rating">
+            <button class="star filled" type="button" data-star="1" aria-label="1 bintang">★</button>
+            <button class="star filled" type="button" data-star="2" aria-label="2 bintang">★</button>
+            <button class="star filled" type="button" data-star="3" aria-label="3 bintang">★</button>
+            <button class="star filled" type="button" data-star="4" aria-label="4 bintang">★</button>
+            <button class="star" type="button" data-star="5" aria-label="5 bintang">★</button>
+          </div>
+          <label class="field">
+            <span class="field-label">Tulis Kritik atau Saran</span>
+            <span class="input-wrap textarea-wrap"><textarea placeholder="Ceritakan pengalaman Anda...">Fitur Smart Match sangat membantu menemukan charger saya!</textarea></span>
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">Kirim Feedback</button>
+        </form>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item active" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= MODAL NOTIFIKASI ======================= -->
+    <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal-card">
+        <div class="modal-icon"><svg width="64" height="64" style="color:#10B981"><use href="#i-check"/></svg></div>
+        <h2 id="modal-title">Berhasil</h2>
+        <p id="modal-desc"></p>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
