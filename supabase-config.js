@@ -6,7 +6,9 @@ window.SUPABASE_ANON_KEY = 'sb_publishable_yz5je4nP_bNVqsRJd-rEFw_Ux1Hosx3';
 window.KAMPUSFIND_SUPABASE = {
   bucketFoto: 'foto-barang',
   tabelLaporan: 'laporan',
-  tabelNotifikasi: 'notifikasi'
+  tabelNotifikasi: 'notifikasi',
+  tabelProfil: 'profil',
+  tabelPesan: 'pesan'
 };
 
 // Client dipakai script.js. SDK Supabase harus dimuat lebih dulu (lihat index.html).

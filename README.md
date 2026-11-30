@@ -33,6 +33,16 @@ Perubahan di blok itu otomatis mengubah `<title>`, meta, teks ber-`data-text`, d
 6. Setelah aktif: laporan + notifikasi tersimpan di tabel, foto di-upload ke `foto-barang/<user_id>/...`, dan perubahan user lain muncul otomatis (Realtime). Semua user boleh baca feed Beranda, tapi hanya pemilik yang bisa hapus laporan/foto dan melihat notifikasinya.
 7. Kalau Anonymous Sign-Ins belum aktif / key belum diisi, aplikasi otomatis memakai `localStorage` dan foto jadi data URL — tidak error.
 
+## Database user & pesan (chat)
+Jalankan `supabase-user-pesan.sql` di **SQL Editor** **setelah** `supabase-schema.sql` berhasil. File ini membuat:
+
+- `public.profil` — `id` = `auth.users.id`, `nim`, `nama`, `role`, `avatar_url`. Profil dibuat otomatis lewat trigger saat user login Anonymous (password tetap diurus Supabase Auth, **tidak** disimpan di tabel ini).
+- `public.pesan` — `id`, `laporan_id`, `pengirim_id`, `penerima_id`, `isi`, `read`, `created_at`. Terhubung ke laporan dan ikut terhapus jika laporannya dihapus.
+- RLS: profil bisa dibaca user login, hanya pemilik yang bisa ubah. Pesan hanya bisa dibaca pengirim/penerima; pengirim bisa hapus, penerima bisa tandai dibaca.
+- Realtime aktif untuk kedua tabel, jadi pesan baru muncul tanpa refresh.
+
+Nama tabel sudah ditambahkan ke `supabase-config.js` (`tabelProfil`, `tabelPesan`). Tampilan chat belum dibuat — file ini baru menyiapkan datanya.
+
 ## Deploy ke Vercel (supaya dapat link https)
 Alamat `file:///C:/.../index.html` hanya berlaku di komputer sendiri. Supaya bisa dibuka orang lain, publish ke Vercel:
 
@@ -62,6 +72,7 @@ Catatan: `design-reference.html` hanya cadangan desain Figma dan tidak dipakai a
 - `script.js` — logika pindah halaman, login, kompres & upload foto, sinkron Supabase/Realtime (fallback `localStorage`), tampilkan laporan di Beranda & Riwayat, klaim "ditemukan", notifikasi WA/email, hapus laporan, filter pencarian, rating, dan popup.
 - `supabase-config.js` — URL project + publishable key + nama tabel/bucket, sekaligus membuat `window.supabaseClient`.
 - `supabase-schema.sql` — SQL siap jalankan di Supabase: tabel + `user_id`, Realtime, RLS `auth.uid()`, trigger, dan bucket `foto-barang`.
+- `supabase-user-pesan.sql` — SQL untuk tabel `profil` dan `pesan` (chat), trigger profil otomatis, RLS, dan Realtime.
 - `design-reference.html` — cadangan file hasil export Figma asli (desain statis, tidak dijalankan).
 
 ## Catatan
