@@ -134,10 +134,17 @@
             <p class="header-greeting">Selamat Datang,</p>
             <p class="header-user">Halo, Andi (2025150065)</p>
           </div>
-          <button class="notif-btn" type="button" aria-label="Notifikasi">
+          <button class="notif-btn" id="notif-btn" type="button" aria-label="Notifikasi" aria-expanded="false">
             <svg width="18" height="18"><use href="#i-bell"/></svg>
-            <span class="notif-badge">1</span>
+            <span class="notif-badge" id="notif-badge">0</span>
           </button>
+        </div>
+        <div class="notif-panel" id="notif-panel" hidden>
+          <div class="notif-panel-head">
+            <strong>Notifikasi</strong>
+            <button class="notif-close" id="notif-close" type="button" aria-label="Tutup notifikasi">✕</button>
+          </div>
+          <div class="notif-list" id="notif-list"></div>
         </div>
         <div class="search-bar" role="button" tabindex="0" data-target="screen-search" aria-label="Cari charger, dompet, KTM">
           <svg width="16" height="16"><use href="#i-search"/></svg>
@@ -156,10 +163,10 @@
 
         <div class="section-head">
           <h2>Laporan Terbaru Kampus</h2>
-          <span class="muted-small">3 barang</span>
+          <span class="muted-small" id="home-laporan-count">3 barang</span>
         </div>
 
-        <div class="item-list">
+        <div class="item-list" id="home-laporan-list">
           <button class="item-card" type="button" data-target="screen-detail-charger">
             <span class="item-thumb thumb-charger"><svg width="40" height="40"><use href="#i-charger"/></svg></span>
             <span class="item-body">
@@ -339,6 +346,46 @@
       <nav class="bottom-nav" aria-label="Navigasi utama">
         <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
         <button class="nav-item active" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
+        <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
+        <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
+      </nav>
+    </div>
+
+    <!-- ======================= DETAIL LAPORAN USER (DINAMIS) ======================= -->
+    <div class="screen" id="screen-detail-laporan">
+      <header class="app-header compact">
+        <div class="status-bar">
+          <span>09:41</span><span class="status-notch"></span>
+          <span class="status-icons"><svg width="14" height="14"><use href="#i-shield"/></svg></span>
+        </div>
+        <div class="header-brand-row"><span class="header-brand" data-text="appName">KampusFind</span></div>
+      </header>
+      <div class="subpage-bar">
+        <button class="back-btn" type="button" data-back aria-label="Kembali"><svg width="18" height="18"><use href="#i-back"/></svg></button>
+        <h1>Detail Laporan Barang</h1><span class="back-btn-spacer"></span>
+      </div>
+      <div class="screen-content detail-content">
+        <div class="detail-hero hero-charger" id="user-detail-hero"></div>
+        <div class="detail-head">
+          <span class="badge badge-lost" id="user-detail-badge">HILANG</span>
+          <h2 id="user-detail-nama">Nama barang</h2>
+          <p class="location"><svg width="13" height="13"><use href="#i-pin"/></svg> <span id="user-detail-lokasi">Lokasi</span></p>
+          <p class="muted" id="user-detail-waktu"></p>
+        </div>
+        <div class="privacy-note">
+          <span class="privacy-icon"><svg width="14" height="14"><use href="#i-lock"/></svg></span>
+          <p id="user-detail-ciri">Ciri khusus disembunyikan sampai klaim diverifikasi.</p>
+        </div>
+        <div class="claim-card" id="user-detail-card">
+          <h3 id="user-detail-cta-title">Anda menemukan barang ini?</h3>
+          <p class="muted" id="user-detail-penemu">Klik tombol berikut untuk memberi tahu pemilik bahwa barang sudah ditemukan.</p>
+          <button class="btn btn-primary btn-block" id="user-detail-found" type="button">Saya Menemukan Barang Ini</button>
+          <button class="btn btn-outline btn-block btn-hapus" id="user-detail-hapus" type="button">Hapus Laporan Ini</button>
+        </div>
+      </div>
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
+        <button class="nav-item" type="button" data-nav="lapor"><span class="nav-icon nav-plus"></span><span data-nav-label="lapor">+ Lapor</span></button>
         <button class="nav-item" type="button" data-nav="riwayat"><span class="nav-icon nav-history"></span><span data-nav-label="riwayat">Riwayat</span></button>
         <button class="nav-item" type="button" data-nav="feedback"><span class="nav-icon nav-feedback"></span><span data-nav-label="feedback">Feedback</span></button>
       </nav>
