@@ -36,6 +36,7 @@
   const cfgDb = window.KAMPUSFIND_SUPABASE || {};
   const tabelLaporan = cfgDb.tabelLaporan || 'laporan';
   const tabelNotifikasi = cfgDb.tabelNotifikasi || 'notifikasi';
+  const tabelFeedback = cfgDb.tabelFeedback || 'feedback';
   const bucketFoto = cfgDb.bucketFoto || 'foto-barang';
 
   // Login anonim Supabase dipakai supaya ada auth.uid() tanpa mengubah
@@ -203,6 +204,16 @@
     if (!db) return;
     const { error } = await db.from(tabelNotifikasi).insert([keBarisNotifikasi(n)]);
     if (error) console.warn('[KampusFind] Gagal simpan notifikasi:', error.message);
+  }
+
+  async function simpanFeedbackKeSupabase(fb) {
+    if (!db) return;
+    const { error } = await db.from(tabelFeedback).insert([{
+      user_id: userId || null,
+      rating: fb.rating,
+      isi: fb.isi
+    }]);
+    if (error) console.warn('[KampusFind] Gagal simpan feedback:', error.message);
   }
 
   async function unggahFotoKeSupabase(file) {
@@ -830,7 +841,26 @@
     s.addEventListener('mouseenter', () => paintStars(Number(s.dataset.star)));
   });
   document.getElementById('star-rating').addEventListener('mouseleave', () => paintStars(rating));
-  document.getElementById('feedback-form').addEventListener('submit', (e) => { e.preventDefault(); showModal('feedback'); });
+  document.getElementById('feedback-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await authReady;
+    const fb = {
+      id: 'fb-' + Date.now(),
+      rating: rating,
+      isi: (document.getElementById('feedback-isi').value || '').trim() || 'Tanpa kritik/saran',
+      waktu: waktuSingkat(),
+      userId: userId || null
+    };
+    await simpanFeedbackKeSupabase(fb);
+    if (!db) {
+      try {
+        const arr = JSON.parse(localStorage.getItem('kampusfind_feedback_saya') || '[]');
+        arr.unshift(fb);
+        localStorage.setItem('kampusfind_feedback_saya', JSON.stringify(arr));
+      } catch (_) {}
+    }
+    showModal('feedback');
+  });
 
   // Tampilkan cache dulu, lalu ganti dengan data Supabase setelah auth siap
   muatLocalStorage();

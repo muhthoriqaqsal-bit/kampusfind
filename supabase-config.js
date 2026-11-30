@@ -8,7 +8,7 @@ window.KAMPUSFIND_SUPABASE = {
   tabelLaporan: 'laporan',
   tabelNotifikasi: 'notifikasi',
   tabelProfil: 'profil',
-  tabelPesan: 'pesan'
+  tabelFeedback: 'feedback'
 };
 
 // Client dipakai script.js. SDK Supabase harus dimuat lebih dulu (lihat index.html).

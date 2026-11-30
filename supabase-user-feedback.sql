@@ -1,9 +1,9 @@
 -- ============================================================
--- SUPABASE — DATABASE USER & PESAN — KampusFind
+-- SUPABASE — DATABASE USER & FEEDBACK — KampusFind
 -- Cara: Supabase Dashboard -> SQL Editor -> New query -> paste -> Run
 --
 -- PENTING:
---   1. Jalankan supabase-schema.sql LEBIH DULU (tabel laporan harus ada).
+--   1. Jalankan supabase-schema.sql LEBIH DULU.
 --   2. Aktifkan Authentication -> Sign In / Providers -> Anonymous Sign-Ins.
 -- File ini AMAN dijalankan ulang (idempotent).
 -- ============================================================
@@ -25,32 +25,31 @@ create table if not exists public.profil (
 create index if not exists profil_nim_idx on public.profil(nim);
 
 -- ------------------------------------------------------------
--- 2. Tabel pesan (chat antara pelapor dan finder)
+-- 2. Tabel feedback = isi form "Kritik & Saran Layanan"
+--    Field sesuai form: rating bintang + tulisan kritik/saran.
 -- ------------------------------------------------------------
-create table if not exists public.pesan (
+create table if not exists public.feedback (
   id uuid primary key default gen_random_uuid(),
-  laporan_id text not null references public.laporan(id) on delete cascade,
-  pengirim_id uuid not null references auth.users(id) on delete cascade,
-  penerima_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete cascade,
+  rating integer not null check (rating between 1 and 5),
   isi text not null check (char_length(isi) between 1 and 2000),
-  read boolean not null default false,
+  dibaca boolean not null default false,
   created_at timestamptz not null default now()
 );
 
-create index if not exists pesan_laporan_idx  on public.pesan(laporan_id);
-create index if not exists pesan_pengirim_idx on public.pesan(pengirim_id);
-create index if not exists pesan_penerima_idx on public.pesan(penerima_id);
+create index if not exists feedback_user_idx on public.feedback(user_id);
+create index if not exists feedback_waktu_idx on public.feedback(created_at desc);
 
 -- ------------------------------------------------------------
--- 3. Realtime: pesan baru langsung muncul tanpa refresh
+-- 3. Realtime: feedback baru bisa langsung ditampilkan di dashboard/admin
 -- ------------------------------------------------------------
 do $$
 begin
   if not exists (
     select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'pesan'
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'feedback'
   ) then
-    alter publication supabase_realtime add table public.pesan;
+    alter publication supabase_realtime add table public.feedback;
   end if;
   if not exists (
     select 1 from pg_publication_tables
@@ -62,22 +61,21 @@ end $$;
 
 -- ------------------------------------------------------------
 -- 4. Row Level Security
---    - profil: semua user login boleh baca (nama/nim ditampilkan di chat),
---      tapi hanya pemilik yang bisa mengubah profilnya.
---    - pesan: hanya pengirim & penerima yang melihat; pengirim boleh hapus;
---      penerima boleh menandai sudah dibaca.
+--    - profil: semua user login boleh baca (nama/nim), hanya pemilik ubah.
+--    - feedback: hanya pemilik yang bisa melihat/mengubah/menghapus.
+--      Admin melihat semua lewat Table Editor (service role).
 -- ------------------------------------------------------------
-alter table public.profil enable row level security;
-alter table public.pesan  enable row level security;
+alter table public.profil  enable row level security;
+alter table public.feedback enable row level security;
 
 drop policy if exists "profil_read"   on public.profil;
 drop policy if exists "profil_insert" on public.profil;
 drop policy if exists "profil_update" on public.profil;
 drop policy if exists "profil_delete" on public.profil;
-drop policy if exists "pesan_read"   on public.pesan;
-drop policy if exists "pesan_insert" on public.pesan;
-drop policy if exists "pesan_update" on public.pesan;
-drop policy if exists "pesan_delete" on public.pesan;
+drop policy if exists "feedback_read"   on public.feedback;
+drop policy if exists "feedback_insert" on public.feedback;
+drop policy if exists "feedback_update" on public.feedback;
+drop policy if exists "feedback_delete" on public.feedback;
 
 create policy "profil_read" on public.profil
   for select to authenticated using (true);
@@ -91,19 +89,17 @@ create policy "profil_update" on public.profil
 create policy "profil_delete" on public.profil
   for delete to authenticated using (auth.uid() = id);
 
-create policy "pesan_read" on public.pesan
-  for select to authenticated
-  using (auth.uid() = pengirim_id or auth.uid() = penerima_id);
+create policy "feedback_read" on public.feedback
+  for select to authenticated using (auth.uid() = user_id);
 
-create policy "pesan_insert" on public.pesan
-  for insert to authenticated with check (auth.uid() = pengirim_id);
+create policy "feedback_insert" on public.feedback
+  for insert to authenticated with check (auth.uid() = user_id);
 
-create policy "pesan_update" on public.pesan
-  for update to authenticated
-  using (auth.uid() = penerima_id) with check (auth.uid() = penerima_id);
+create policy "feedback_update" on public.feedback
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
-create policy "pesan_delete" on public.pesan
-  for delete to authenticated using (auth.uid() = pengirim_id);
+create policy "feedback_delete" on public.feedback
+  for delete to authenticated using (auth.uid() = user_id);
 
 -- ------------------------------------------------------------
 -- 5. Buat profil otomatis setiap kali user login/anonymously sign-in

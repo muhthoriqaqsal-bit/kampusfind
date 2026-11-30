@@ -14,7 +14,7 @@ Buka **`index.html`** langsung di browser (Chrome / Edge / Firefox). Tidak perlu
 9. Ikon lonceng di Beranda menampilkan notifikasi. Tiap notifikasi punya tombol **WhatsApp** (pesan siap kirim via `wa.me`) dan **Email** (`mailto:`). Buka panel untuk menandai notifikasi sudah dibaca.
 10. Di **Riwayat → Laporan Saya**, tombol **Hapus** pada kartu (atau **Hapus Laporan Ini** di detail) menghapus laporan beserta notifikasinya.
 11. Laporan dan notifikasi tersimpan di Supabase (atau `localStorage` jika Supabase belum aktif), jadi tetap muncul setelah refresh dan bisa dilihat dari perangkat lain. Tombol **Riwayat → Laporan Saya** otomatis membuka daftar berisi laporan jika sudah ada; jika belum ada, membuka tampilan kosong.
-12. Form **Kirim Feedback** dan pengajuan klaim juga menampilkan popup konfirmasi.
+12. Form **Kirim Feedback** menyimpan rating bintang + kritik/saran ke tabel `feedback` (atau `localStorage` jika Supabase belum aktif), lalu menampilkan popup konfirmasi. Pengajuan klaim juga menampilkan popup.
 
 ## Mengubah nama
 Buka `index.html`, lalu lihat blok **PENGATURAN CEPAT** di dalam `<head>`:
@@ -33,15 +33,15 @@ Perubahan di blok itu otomatis mengubah `<title>`, meta, teks ber-`data-text`, d
 6. Setelah aktif: laporan + notifikasi tersimpan di tabel, foto di-upload ke `foto-barang/<user_id>/...`, dan perubahan user lain muncul otomatis (Realtime). Semua user boleh baca feed Beranda, tapi hanya pemilik yang bisa hapus laporan/foto dan melihat notifikasinya.
 7. Kalau Anonymous Sign-Ins belum aktif / key belum diisi, aplikasi otomatis memakai `localStorage` dan foto jadi data URL — tidak error.
 
-## Database user & pesan (chat)
-Jalankan `supabase-user-pesan.sql` di **SQL Editor** **setelah** `supabase-schema.sql` berhasil. File ini membuat:
+## Database user & feedback (Kritik & Saran)
+Jalankan `supabase-user-feedback.sql` di **SQL Editor** **setelah** `supabase-schema.sql` berhasil. File ini membuat:
 
 - `public.profil` — `id` = `auth.users.id`, `nim`, `nama`, `role`, `avatar_url`. Profil dibuat otomatis lewat trigger saat user login Anonymous (password tetap diurus Supabase Auth, **tidak** disimpan di tabel ini).
-- `public.pesan` — `id`, `laporan_id`, `pengirim_id`, `penerima_id`, `isi`, `read`, `created_at`. Terhubung ke laporan dan ikut terhapus jika laporannya dihapus.
-- RLS: profil bisa dibaca user login, hanya pemilik yang bisa ubah. Pesan hanya bisa dibaca pengirim/penerima; pengirim bisa hapus, penerima bisa tandai dibaca.
-- Realtime aktif untuk kedua tabel, jadi pesan baru muncul tanpa refresh.
+- `public.feedback` — `id`, `user_id`, `rating` (1–5 bintang), `isi` (kritik/saran), `dibaca`, `created_at`. Sesuai dengan form **Kritik & Saran Layanan**.
+- RLS: profil bisa dibaca user login, hanya pemilik yang bisa ubah. Feedback hanya bisa dilihat/diubah/dihapus oleh pemiliknya; admin melihat semua lewat Table Editor.
+- Realtime aktif untuk kedua tabel.
 
-Nama tabel sudah ditambahkan ke `supabase-config.js` (`tabelProfil`, `tabelPesan`). Tampilan chat belum dibuat — file ini baru menyiapkan datanya.
+Form feedback di aplikasi sudah disambungkan: tombol **Kirim Feedback** menyimpan rating + isi ke tabel `feedback` (atau `localStorage` kalau Supabase belum aktif). Nama tabel ada di `supabase-config.js` sebagai `tabelProfil` dan `tabelFeedback`.
 
 ## Deploy ke Vercel (supaya dapat link https)
 Alamat `file:///C:/.../index.html` hanya berlaku di komputer sendiri. Supaya bisa dibuka orang lain, publish ke Vercel:
@@ -72,7 +72,7 @@ Catatan: `design-reference.html` hanya cadangan desain Figma dan tidak dipakai a
 - `script.js` — logika pindah halaman, login, kompres & upload foto, sinkron Supabase/Realtime (fallback `localStorage`), tampilkan laporan di Beranda & Riwayat, klaim "ditemukan", notifikasi WA/email, hapus laporan, filter pencarian, rating, dan popup.
 - `supabase-config.js` — URL project + publishable key + nama tabel/bucket, sekaligus membuat `window.supabaseClient`.
 - `supabase-schema.sql` — SQL siap jalankan di Supabase: tabel + `user_id`, Realtime, RLS `auth.uid()`, trigger, dan bucket `foto-barang`.
-- `supabase-user-pesan.sql` — SQL untuk tabel `profil` dan `pesan` (chat), trigger profil otomatis, RLS, dan Realtime.
+- `supabase-user-feedback.sql` — SQL untuk tabel `profil` dan `feedback` (Kritik & Saran), trigger profil otomatis, RLS, dan Realtime.
 - `design-reference.html` — cadangan file hasil export Figma asli (desain statis, tidak dijalankan).
 
 ## Catatan
