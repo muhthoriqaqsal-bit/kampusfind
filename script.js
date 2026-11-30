@@ -30,6 +30,94 @@
     });
   });
 
+  // ===== Laporan baru milik user (disimpan di browser) =====
+  const STORAGE_KEY = 'kampusfind_laporan_saya';
+  let laporanSaya = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(saved)) laporanSaya = saved;
+  } catch (_) { /* localStorage tidak tersedia: tetap pakai memori */ }
+
+  function simpanLaporan() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(laporanSaya)); } catch (_) {}
+  }
+
+  const thumbByKategori = {
+    Charger: { cls: 'thumb-charger', icon: 'i-charger' },
+    Dompet: { cls: 'thumb-wallet', icon: 'i-wallet' },
+    KTM: { cls: 'thumb-ktm', ktm: true },
+    Lainnya: { cls: 'thumb-charger', icon: 'i-plus' }
+  };
+
+  function buatKartuLaporan(item) {
+    const card = document.createElement('div');
+    card.className = 'item-card static';
+    card.dataset.userReport = item.id;
+
+    const info = thumbByKategori[item.kategori] || thumbByKategori.Lainnya;
+    const thumb = document.createElement('span');
+    thumb.className = 'item-thumb ' + info.cls;
+    if (info.ktm) {
+      const mock = document.createElement('span');
+      mock.className = 'ktm-mock';
+      ['ktm-bar', 'ktm-photo', 'ktm-line', 'ktm-line short'].forEach(c => {
+        const s = document.createElement('span');
+        s.className = c;
+        mock.appendChild(s);
+      });
+      const blur = document.createElement('span');
+      blur.className = 'blur-tag';
+      blur.textContent = 'BLUR';
+      thumb.append(mock, blur);
+    } else {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width', '40');
+      svg.setAttribute('height', '40');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', '#' + info.icon);
+      svg.appendChild(use);
+      thumb.appendChild(svg);
+    }
+
+    const body = document.createElement('span');
+    body.className = 'item-body';
+
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (item.status === 'ditemukan' ? 'badge-found' : 'badge-lost');
+    badge.textContent = item.status === 'ditemukan' ? 'DITEMUKAN' : 'HILANG';
+
+    const title = document.createElement('strong');
+    title.className = 'item-title';
+    title.textContent = item.nama;
+
+    const meta = document.createElement('span');
+    meta.className = 'item-meta';
+    meta.textContent = (item.lokasi || 'Lokasi tidak diisi') + ' • ' + item.waktu;
+
+    body.append(badge, title, meta);
+    card.append(thumb, body);
+    return card;
+  }
+
+  function renderLaporanSaya() {
+    const list = document.getElementById('riwayat-laporan-list');
+    const head = document.getElementById('laporan-baru-head');
+    const count = document.getElementById('laporan-baru-count');
+    if (!list) return;
+
+    list.querySelectorAll('[data-user-report]').forEach(el => el.remove());
+
+    if (laporanSaya.length) {
+      const frag = document.createDocumentFragment();
+      laporanSaya.slice().reverse().forEach(item => frag.appendChild(buatKartuLaporan(item)));
+      list.insertBefore(frag, list.firstChild);
+      if (head) head.hidden = false;
+      if (count) count.textContent = laporanSaya.length + ' laporan';
+    } else {
+      if (head) head.hidden = true;
+    }
+  }
+
   const screens = document.querySelectorAll('.screen');
   const overlay = document.getElementById('modal-overlay');
   const modalTitle = document.getElementById('modal-title');
@@ -153,6 +241,20 @@
   document.getElementById('lapor-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (syncDuplicateWarning()) { laporNama.focus(); return; }
+
+    const statusBtn = document.querySelector('.segmented-btn[data-seg].active');
+    laporanSaya.push({
+      id: 'lapor-' + Date.now(),
+      nama: (laporNama.value || '').trim() || 'Barang tanpa nama',
+      kategori: document.getElementById('lapor-kategori').value,
+      status: statusBtn ? statusBtn.dataset.seg : 'hilang',
+      lokasi: (document.getElementById('lapor-lokasi').value || '').trim(),
+      ciri: (document.getElementById('lapor-ciri').value || '').trim(),
+      waktu: new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    });
+    simpanLaporan();
+    renderLaporanSaya();
+
     showModal('laporan');
     setTimeout(() => showScreen('screen-riwayat-laporan'), 1400);
   });
@@ -187,7 +289,9 @@
     btn.addEventListener('click', () => {
       const t = btn.dataset.riwayat;
       if (t === 'klaim') showScreen('screen-riwayat-klaim');
-      if (t === 'laporan') showScreen('screen-riwayat-laporan-empty');
+      if (t === 'laporan') {
+        showScreen(laporanSaya.length ? 'screen-riwayat-laporan' : 'screen-riwayat-laporan-empty');
+      }
     });
   });
 
@@ -202,5 +306,7 @@
   document.getElementById('star-rating').addEventListener('mouseleave', () => paintStars(rating));
   document.getElementById('feedback-form').addEventListener('submit', (e) => { e.preventDefault(); showModal('feedback'); });
 
+  // Tampilkan laporan yang sudah disimpan sejak halaman pertama dibuka
+  renderLaporanSaya();
   syncNav('screen-login');
 })();

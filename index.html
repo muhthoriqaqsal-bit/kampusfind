@@ -371,7 +371,7 @@
           <label class="field">
             <span class="field-label">Kategori</span>
             <span class="input-wrap select-wrap">
-              <select>
+              <select id="lapor-kategori">
                 <option>Charger</option><option>Dompet</option><option>KTM</option><option>Lainnya</option>
               </select>
               <span class="select-caret">⌄</span>
@@ -379,11 +379,11 @@
           </label>
           <label class="field">
             <span class="field-label">Lokasi Kejadian</span>
-            <span class="input-wrap"><span class="input-icon blue"><svg width="14" height="14"><use href="#i-pin"/></svg></span><input type="text" value="Perpustakaan Lt. 2" required></span>
+            <span class="input-wrap"><span class="input-icon blue"><svg width="14" height="14"><use href="#i-pin"/></svg></span><input id="lapor-lokasi" type="text" value="Perpustakaan Lt. 2" required></span>
           </label>
           <label class="field secret-box">
             <span class="secret-head"><svg width="13" height="13"><use href="#i-lock"/></svg> Ciri Khusus (Rahasia)</span>
-            <span class="input-wrap white"><input type="text" value="Ada stiker nama ANDI di adaptor"></span>
+            <span class="input-wrap white"><input id="lapor-ciri" type="text" value="Ada stiker nama ANDI di adaptor"></span>
           </label>
           <label class="upload-box" for="photo-upload">
             <svg width="20" height="20"><use href="#i-upload"/></svg>
@@ -477,7 +477,11 @@
           <button class="segmented-btn active" type="button" data-riwayat="laporan">Laporan Saya</button>
           <button class="segmented-btn" type="button" data-riwayat="klaim">Klaim Saya</button>
         </div>
-        <div class="item-list">
+        <div class="section-head" id="laporan-baru-head" hidden>
+          <h2>Laporan Baru Saya</h2>
+          <span class="muted-small" id="laporan-baru-count"></span>
+        </div>
+        <div class="item-list" id="riwayat-laporan-list">
           <div class="item-card static">
             <span class="item-thumb thumb-wallet muted-thumb"><svg width="40" height="40"><use href="#i-wallet"/></svg></span>
             <span class="item-body">

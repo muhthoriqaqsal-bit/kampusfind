@@ -8,7 +8,9 @@ Buka **`index.html`** langsung di browser (Chrome / Edge / Firefox). Tidak perlu
 3. Tombol **+ Lapor**, **Riwayat**, dan **Feedback** di navigasi bawah semuanya berfungsi.
 4. Di halaman pencarian, ketik nama barang atau pilih chip kategori untuk memfilter hasil.
 5. Di form **Buat Laporan**, kotak merah **Cek Duplikat** hanya muncul jika nama barang mirip dengan laporan yang sudah ada (misal mengetik `charger`, `dompet`, atau `ktm`). Gunakan nama lain untuk bisa menekan **Kirim Laporan**.
-6. Form **Kirim Laporan**, **Kirim Feedback**, dan pengajuan klaim akan menampilkan popup konfirmasi.
+6. Setelah **Kirim Laporan**, aplikasi otomatis membuka **Riwayat → Laporan Saya** dan laporan baru tampil paling atas (status Hilang/Ditemukan, kategori, lokasi, waktu).
+7. Laporan disimpan di `localStorage` browser, jadi tetap muncul setelah halaman di-refresh. Tombol **Riwayat → Laporan Saya** otomatis membuka daftar berisi laporan jika sudah ada; jika belum ada, membuka tampilan kosong.
+8. Form **Kirim Feedback** dan pengajuan klaim juga menampilkan popup konfirmasi.
 
 ## Mengubah nama
 Buka `index.html`, lalu lihat blok **PENGATURAN CEPAT** di dalam `<head>`:
@@ -44,10 +46,10 @@ Catatan: `design-reference.html` hanya cadangan desain Figma dan tidak dipakai a
 ## File
 - `index.html` — halaman aplikasi (struktur semantik: `.screen`, form, tombol navigasi, blok pengaturan di `<head>`).
 - `styles.css` — seluruh gaya tampilan.
-- `script.js` — logika pindah halaman, login, filter pencarian, rating, dan popup.
+- `script.js` — logika pindah halaman, login, simpan/tampilkan laporan baru, filter pencarian, rating, dan popup.
 - `design-reference.html` — cadangan file hasil export Figma asli (desain statis, tidak dijalankan).
 
 ## Catatan
-Data di aplikasi ini masih **contoh/static** (disimpan di HTML), bukan database. Cocok untuk prototype UI/UX.
+Data bawaan masih **contoh/static** (disimpan di HTML), bukan database. Laporan yang dibuat user sendiri disimpan sementara di browser (`localStorage`) — bukan server, jadi tidak sinkron antar-user/perangkat. Cocok untuk prototype UI/UX. Untuk menyimpan laporan secara permanen dan bersama, perlu backend/database.
 
  Struktur `index.html` sudah divalidasi dan tidak ada error HTML yang ditandai merah di editor.
