@@ -75,6 +75,39 @@
     return '<svg width="120" height="104" style="color:#1E293B"><use href="#' + icon + '"/></svg>';
   }
 
+  // Foto hasil upload dipakai di thumbnail; tanpa foto tetap pakai ikon kategori
+  function isiThumb(thumb, item, info) {
+    if (item.foto) {
+      const img = document.createElement('img');
+      img.className = 'foto-barang';
+      img.src = item.foto;
+      img.alt = 'Foto ' + item.nama;
+      thumb.appendChild(img);
+      return;
+    }
+    if (info.ktm) {
+      const mock = document.createElement('span');
+      mock.className = 'ktm-mock';
+      ['ktm-bar', 'ktm-photo', 'ktm-line', 'ktm-line short'].forEach(c => {
+        const s = document.createElement('span');
+        s.className = c;
+        mock.appendChild(s);
+      });
+      const blur = document.createElement('span');
+      blur.className = 'blur-tag';
+      blur.textContent = 'BLUR';
+      thumb.append(mock, blur);
+    } else {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width', '40');
+      svg.setAttribute('height', '40');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', '#' + info.icon);
+      svg.appendChild(use);
+      thumb.appendChild(svg);
+    }
+  }
+
   function buatIsiNotif(jenis, item) {
     const ditemukan = jenis === 'ditemukan';
     const judul = ditemukan ? 'Barang ditemukan!' : 'Laporan barang hilang baru';
@@ -163,27 +196,7 @@
     const info = thumbByKategori[item.kategori] || thumbByKategori.Lainnya;
     const thumb = document.createElement('span');
     thumb.className = 'item-thumb ' + info.cls;
-    if (info.ktm) {
-      const mock = document.createElement('span');
-      mock.className = 'ktm-mock';
-      ['ktm-bar', 'ktm-photo', 'ktm-line', 'ktm-line short'].forEach(c => {
-        const s = document.createElement('span');
-        s.className = c;
-        mock.appendChild(s);
-      });
-      const blur = document.createElement('span');
-      blur.className = 'blur-tag';
-      blur.textContent = 'BLUR';
-      thumb.append(mock, blur);
-    } else {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('width', '40');
-      svg.setAttribute('height', '40');
-      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-      use.setAttribute('href', '#' + info.icon);
-      svg.appendChild(use);
-      thumb.appendChild(svg);
-    }
+    isiThumb(thumb, item, info);
 
     const body = document.createElement('span');
     body.className = 'item-body';
@@ -252,7 +265,17 @@
     const item = laporanSaya.find(x => x.id === id);
     if (!item) return;
     currentReportId = id;
-    document.getElementById('user-detail-hero').innerHTML = ikonHero(item.kategori);
+    const hero = document.getElementById('user-detail-hero');
+    hero.innerHTML = '';
+    if (item.foto) {
+      const fotoDetail = document.createElement('img');
+      fotoDetail.className = 'foto-detail';
+      fotoDetail.src = item.foto;
+      fotoDetail.alt = 'Foto ' + item.nama;
+      hero.appendChild(fotoDetail);
+    } else {
+      hero.innerHTML = ikonHero(item.kategori);
+    }
 
     const badge = document.getElementById('user-detail-badge');
     badge.textContent = item.status === 'ditemukan' ? 'DITEMUKAN' : 'HILANG';
@@ -444,9 +467,60 @@
       btn.classList.add('active'); btn.setAttribute('aria-selected', 'true');
     });
   });
-  document.getElementById('photo-upload').addEventListener('change', (e) => {
+  // Foto diubah ke data URL yang dikompres supaya muat di localStorage
+  let fotoSementara = '';
+  const photoInput = document.getElementById('photo-upload');
+  const uploadLabel = document.getElementById('upload-label');
+  const uploadPreview = document.getElementById('upload-preview');
+  const kirimLaporanBtn = document.querySelector('#lapor-form button[type="submit"]');
+
+  function kompresGambar(file, selesai) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 720;
+        let w = img.width || max;
+        let h = img.height || max;
+        if (w > max || h > max) {
+          const skala = max / Math.max(w, h);
+          w = Math.round(w * skala);
+          h = Math.round(h * skala);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        let hasil;
+        try { hasil = canvas.toDataURL('image/jpeg', 0.7); } catch (_) { hasil = String(reader.result || ''); }
+        selesai(hasil);
+      };
+      img.onerror = () => selesai(String(reader.result || ''));
+      img.src = reader.result;
+    };
+    reader.onerror = () => selesai('');
+    reader.readAsDataURL(file);
+  }
+
+  photoInput.addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
-    document.getElementById('upload-label').textContent = f ? f.name : 'Unggah Foto Barang';
+    fotoSementara = '';
+    uploadPreview.hidden = true;
+    uploadPreview.removeAttribute('src');
+    uploadLabel.textContent = f ? f.name : 'Unggah Foto Barang';
+    if (!f) return;
+    kirimLaporanBtn.disabled = true;
+    kompresGambar(f, (dataUrl) => {
+      fotoSementara = dataUrl || '';
+      if (dataUrl) {
+        uploadPreview.src = dataUrl;
+        uploadPreview.hidden = false;
+      }
+      kirimLaporanBtn.disabled = false;
+    });
   });
 
   // Cek duplikat sederhana: bandingkan nama barang dengan laporan yang sudah ada
@@ -474,6 +548,7 @@
       status: statusBtn ? statusBtn.dataset.seg : 'hilang',
       lokasi: (document.getElementById('lapor-lokasi').value || '').trim(),
       ciri: (document.getElementById('lapor-ciri').value || '').trim(),
+      foto: fotoSementara,
       waktu: waktuSingkat()
     };
     laporanSaya.push(laporanBaru);
@@ -481,6 +556,13 @@
     tambahNotif(laporanBaru.status === 'ditemukan' ? 'ditemukan' : 'hilang', laporanBaru);
     renderBeranda();
     renderLaporanSaya();
+
+    // Foto habis dipakai, kosongkan untuk laporan berikutnya
+    fotoSementara = '';
+    photoInput.value = '';
+    uploadLabel.textContent = 'Unggah Foto Barang';
+    uploadPreview.hidden = true;
+    uploadPreview.removeAttribute('src');
 
     showModal('laporan');
     setTimeout(() => showScreen('screen-riwayat-laporan'), 1400);
