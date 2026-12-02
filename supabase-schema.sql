@@ -3,9 +3,11 @@
 -- Cara: Supabase Dashboard -> SQL Editor -> New query -> paste -> Run
 -- File ini AMAN dijalankan ulang (idempotent).
 --
--- PENTING: aktifkan dulu
---   Authentication -> Sign In / Providers -> Anonymous Sign-Ins = ON
--- supaya auth.uid() tersedia tanpa form login tambahan.
+-- PENTING: aplikasi login dengan email/password (email dibuat otomatis dari NIM,
+-- mis. 2025150065@kampusfind.app). Di Supabase:
+--   Authentication -> Sign In / Providers -> Email = ON
+--   Authentication -> Sign In / Providers -> Email -> Confirm email = OFF
+-- supaya akun baru bisa langsung masuk tanpa verifikasi email.
 -- ============================================================
 
 -- 1. Tabel laporan barang

@@ -30,72 +30,111 @@
     });
   });
 
-  // ===== Sumber data: Supabase (user_id + auth.uid) atau localStorage =====
+  // ===== Sumber data: Supabase (auth per NIM) atau localStorage =====
   let db = window.supabaseClient || null;
   let userId = null;
+  let profilSaya = null;
   const cfgDb = window.KAMPUSFIND_SUPABASE || {};
   const tabelLaporan = cfgDb.tabelLaporan || 'laporan';
   const tabelNotifikasi = cfgDb.tabelNotifikasi || 'notifikasi';
+  const tabelProfil = cfgDb.tabelProfil || 'profil';
   const tabelFeedback = cfgDb.tabelFeedback || 'feedback';
   const bucketFoto = cfgDb.bucketFoto || 'foto-barang';
 
-  // Login anonim Supabase dipakai supaya ada auth.uid() tanpa mengubah
-  // alur login NIM. Kalah gagal (provider belum aktif), pakai localStorage.
-  async function siapkanAuth() {
-    try {
-      let { data: { session }, error } = await db.auth.getSession();
-      if (error) throw error;
-      if (!session) {
-        const hasil = await db.auth.signInAnonymously();
-        if (hasil.error) throw hasil.error;
-        session = hasil.data.session;
-      }
-      userId = session.user.id;
-      const statusEl = document.getElementById('data-status');
-      if (statusEl) {
-        statusEl.textContent = 'Tersambung Supabase';
-        statusEl.classList.add('ok');
-      }
-      console.info('[KampusFind] Supabase user:', userId);
-    } catch (e) {
-      console.warn('[KampusFind] Login Supabase gagal, pakai localStorage:', e.message);
-      db = null;
-      userId = null;
-      const statusEl = document.getElementById('data-status');
-      if (statusEl) {
-        statusEl.textContent = 'Mode lokal — data belum tersinkron';
-        statusEl.classList.remove('ok');
-      }
-      muatLocalStorage();
-    }
-  }
-  const authReady = db ? siapkanAuth() : Promise.resolve();
+  // Email sintetis untuk Supabase Auth. Password tetap diurus Supabase Auth,
+  // bukan disimpan di tabel profil.
+  const EMAIL_DOMAIN = 'kampusfind.app';
 
   const STORAGE_KEY = 'kampusfind_laporan_saya';
+  const NOTIF_KEY = 'kampusfind_notifikasi';
+  const PROFIL_KEY = 'kampusfind_profil';
+  const SESI_KEY = 'kampusfind_sesi_aktif';
+
+  // semuaLaporan = feed Beranda (semua user), laporanSaya = riwayat milik user aktif
+  let semuaLaporan = [];
   let laporanSaya = [];
+  let semuaNotifikasi = [];
+  let notifikasi = [];
+  let channelRealtime = null;
+  let lastScreen = 'screen-home';
+  let currentScreen = 'screen-login';
+
+  function bacaJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed == null ? fallback : parsed;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function tulisJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+  }
+
   function muatLocalStorage() {
     if (db) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (Array.isArray(saved)) laporanSaya = saved;
-    } catch (_) { /* localStorage tidak tersedia: tetap pakai memori */ }
-    try {
-      const savedNotif = JSON.parse(localStorage.getItem(NOTIF_KEY));
-      if (Array.isArray(savedNotif)) notifikasi = savedNotif;
-    } catch (_) {}
+    let perluSimpanLaporan = false;
+    let perluSimpanNotif = false;
+    const savedLaporan = bacaJSON(STORAGE_KEY, []);
+    if (Array.isArray(savedLaporan)) {
+      // Laporan lama yang belum punya userId dianggap milik user yang sedang login.
+      semuaLaporan = savedLaporan.map(item => {
+        if (item.userId) return item;
+        perluSimpanLaporan = true;
+        return Object.assign({}, item, { userId: userId });
+      });
+    }
+    const savedNotif = bacaJSON(NOTIF_KEY, []);
+    if (Array.isArray(savedNotif)) {
+      semuaNotifikasi = savedNotif.map(n => {
+        if (n.userId) return n;
+        perluSimpanNotif = true;
+        return Object.assign({}, n, { userId: userId });
+      });
+    }
+    laporanSaya = semuaLaporan.filter(item => item.userId === userId);
+    notifikasi = semuaNotifikasi.filter(n => (n.userId || userId) === userId);
+    if (perluSimpanLaporan) simpanLaporan();
+    if (perluSimpanNotif) simpanNotifikasi();
   }
 
   function simpanLaporan() {
     if (db) return; // Supabase menyimpan lewat insert/update/delete per laporan
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(laporanSaya)); } catch (_) {}
+    tulisJSON(STORAGE_KEY, semuaLaporan);
   }
 
-  // ===== Notifikasi in-app (bisa diteruskan ke WhatsApp / email) =====
-  const NOTIF_KEY = 'kampusfind_notifikasi';
-  let notifikasi = [];
   function simpanNotifikasi() {
     if (db) return;
-    try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifikasi)); } catch (_) {}
+    tulisJSON(NOTIF_KEY, semuaNotifikasi);
+  }
+
+  function muatProfilLokal(nim) {
+    const semuaProfil = bacaJSON(PROFIL_KEY, {});
+    return semuaProfil && semuaProfil[nim] ? semuaProfil[nim] : null;
+  }
+
+  function simpanProfilLokal(profil) {
+    const semuaProfil = bacaJSON(PROFIL_KEY, {});
+    semuaProfil[profil.nim] = profil;
+    tulisJSON(PROFIL_KEY, semuaProfil);
+  }
+
+  async function hashPassword(password) {
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      const data = new TextEncoder().encode(password);
+      const digest = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Fallback sederhana untuk browser lama (mode lokal saja)
+    let hash = 0;
+    for (let i = 0; i < password.length; i++) {
+      hash = ((hash << 5) - hash) + password.charCodeAt(i);
+      hash |= 0;
+    }
+    return 'fallback-' + String(hash);
   }
 
   // ---- Helper Supabase ----
@@ -111,7 +150,8 @@
       penemu: row.penemu || '',
       ditemukanWaktu: row.ditemukan_waktu || '',
       userId: row.user_id || '',
-      waktu: row.waktu || ''
+      waktu: row.waktu || '',
+      createdAt: row.created_at || ''
     };
   }
 
@@ -126,7 +166,7 @@
       foto_url: item.foto || null,
       penemu: item.penemu || null,
       ditemukan_waktu: item.ditemukanWaktu || null,
-      user_id: userId || null,
+      user_id: item.userId || userId || null,
       waktu: item.waktu
     };
   }
@@ -163,18 +203,53 @@
     };
   }
 
+  async function muatProfil() {
+    if (!db || !userId) return;
+    const { data, error } = await db.from(tabelProfil).select('*').eq('id', userId).limit(1);
+    if (error) console.warn('[KampusFind] Gagal muat profil:', error.message);
+    const row = data && data[0];
+    if (row) {
+      profilSaya = {
+        id: row.id,
+        nama: row.nama || 'Pengguna KampusFind',
+        nim: row.nim || '',
+        role: row.role || 'mahasiswa'
+      };
+    } else {
+      const { data: authData } = await db.auth.getUser();
+      const user = authData && authData.user;
+      profilSaya = {
+        id: userId,
+        nama: (user && user.user_metadata && user.user_metadata.nama) || 'Pengguna KampusFind',
+        nim: (user && user.user_metadata && user.user_metadata.nim) || '',
+        role: 'mahasiswa'
+      };
+      const { error: insertError } = await db.from(tabelProfil).insert([{
+        id: userId,
+        nama: profilSaya.nama,
+        nim: profilSaya.nim
+      }]);
+      if (insertError) console.warn('[KampusFind] Gagal buat profil:', insertError.message);
+    }
+    updateGreeting();
+  }
+
   async function muatDariSupabase() {
-    if (!db) return;
-    const [laporan, notif] = await Promise.all([
+    if (!db || !userId) return;
+    const [semua, milikSaya, notif] = await Promise.all([
       db.from(tabelLaporan).select('*').order('created_at', { ascending: false }),
-      db.from(tabelNotifikasi).select('*').order('created_at', { ascending: false })
+      db.from(tabelLaporan).select('*').eq('user_id', userId).order('created_at', { ascending: false }),
+      db.from(tabelNotifikasi).select('*').eq('user_id', userId).order('created_at', { ascending: false })
     ]);
-    if (laporan.error) console.warn('[KampusFind] Gagal muat laporan:', laporan.error.message);
+    if (semua.error) console.warn('[KampusFind] Gagal muat semua laporan:', semua.error.message);
+    if (milikSaya.error) console.warn('[KampusFind] Gagal muat laporan saya:', milikSaya.error.message);
     if (notif.error) console.warn('[KampusFind] Gagal muat notifikasi:', notif.error.message);
-    laporanSaya = (laporan.data || []).map(dariBarisLaporan);
+    semuaLaporan = (semua.data || []).map(dariBarisLaporan);
+    laporanSaya = (milikSaya.data || []).map(dariBarisLaporan);
     notifikasi = (notif.data || []).map(dariBarisNotifikasi);
     renderBeranda();
     renderLaporanSaya();
+    renderKlaimSaya();
     renderNotifikasi();
   }
 
@@ -318,8 +393,12 @@
       id: 'notif-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       jenis, waktu: waktuSingkat(), reportId: item.id, userId: untukUserId, read: false
     }, isi);
-    notifikasi.unshift(n);
-    if (notifikasi.length > 30) notifikasi.length = 30;
+    semuaNotifikasi.unshift(n);
+    if (semuaNotifikasi.length > 60) semuaNotifikasi.length = 60;
+    if (untukUserId === userId) {
+      notifikasi.unshift(n);
+      if (notifikasi.length > 30) notifikasi.length = 30;
+    }
     renderNotifikasi();
     await simpanNotifKeSupabase(n);
     simpanNotifikasi();
@@ -417,17 +496,30 @@
     return card;
   }
 
+  function waktuLaporan(item) {
+    if (item.createdAt) {
+      const t = new Date(item.createdAt).getTime();
+      if (!isNaN(t)) return t;
+    }
+    const cocok = String(item.id || '').match(/^lapor-(\d+)/);
+    return cocok ? Number(cocok[1]) : 0;
+  }
+
+  function urutkanTerbaru(daftar) {
+    return daftar.slice().sort((a, b) => waktuLaporan(b) - waktuLaporan(a));
+  }
+
   function renderBeranda() {
     const list = document.getElementById('home-laporan-list');
     const count = document.getElementById('home-laporan-count');
     if (!list) return;
     list.querySelectorAll('[data-user-report]').forEach(el => el.remove());
-    if (laporanSaya.length) {
+    if (semuaLaporan.length) {
       const frag = document.createDocumentFragment();
-      laporanSaya.slice().reverse().forEach(item => frag.appendChild(buatKartuLaporan(item, 'beranda')));
+      urutkanTerbaru(semuaLaporan).forEach(item => frag.appendChild(buatKartuLaporan(item, 'beranda')));
       list.insertBefore(frag, list.firstChild);
     }
-    if (count) count.textContent = (3 + laporanSaya.length) + ' barang';
+    if (count) count.textContent = (3 + semuaLaporan.length) + ' barang';
   }
 
   function renderLaporanSaya() {
@@ -440,19 +532,58 @@
 
     if (laporanSaya.length) {
       const frag = document.createDocumentFragment();
-      laporanSaya.slice().reverse().forEach(item => frag.appendChild(buatKartuLaporan(item, 'riwayat')));
+      urutkanTerbaru(laporanSaya).forEach(item => frag.appendChild(buatKartuLaporan(item, 'riwayat')));
       list.insertBefore(frag, list.firstChild);
       if (head) head.hidden = false;
       if (count) count.textContent = laporanSaya.length + ' laporan';
     } else {
       if (head) head.hidden = true;
+      // Kalau laporan terakhir dihapus / hilang saat layar riwayat terbuka,
+      // pindahkan ke tampilan kosong supaya tidak ada halaman daftar kosong.
+      if (currentScreen === 'screen-riwayat-laporan') showScreen('screen-riwayat-laporan-empty');
     }
+  }
+
+  function renderKlaimSaya() {
+    const list = document.getElementById('klaim-saya-list');
+    const empty = document.getElementById('klaim-saya-empty');
+    if (!list) return;
+    const sudahDitemukan = urutkanTerbaru(laporanSaya.filter(item => item.status === 'ditemukan'));
+    list.innerHTML = '';
+    if (!sudahDitemukan.length) {
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    sudahDitemukan.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'claim-status-card';
+
+      const pill = document.createElement('span');
+      pill.className = 'status-pill';
+      pill.innerHTML = '<svg width="12" height="12"><use href="#i-check"/></svg> BARANG SUDAH DITEMUKAN';
+
+      const title = document.createElement('h2');
+      title.textContent = item.nama;
+
+      const loc = document.createElement('p');
+      loc.className = 'location approved';
+      loc.innerHTML = '<svg width="13" height="13"><use href="#i-pin"/></svg> ';
+      loc.appendChild(document.createTextNode(item.lokasi || 'Lokasi tidak diisi'));
+
+      const msg = document.createElement('p');
+      msg.className = 'success-message';
+      msg.textContent = 'Ditemukan oleh ' + (item.penemu || 'seorang mahasiswa') + ' pada ' + (item.ditemukanWaktu || item.waktu);
+
+      card.append(pill, title, loc, msg);
+      list.appendChild(card);
+    });
   }
 
   let currentReportId = null;
 
   function bukaDetailLaporan(id) {
-    const item = laporanSaya.find(x => x.id === id);
+    const item = laporanSaya.find(x => x.id === id) || semuaLaporan.find(x => x.id === id);
     if (!item) return;
     currentReportId = id;
     const hero = document.getElementById('user-detail-hero');
@@ -467,15 +598,19 @@
       hero.innerHTML = ikonHero(item.kategori);
     }
 
+    const milikSendiri = item.userId === userId;
     const badge = document.getElementById('user-detail-badge');
     badge.textContent = item.status === 'ditemukan' ? 'DITEMUKAN' : 'HILANG';
     badge.className = 'badge ' + (item.status === 'ditemukan' ? 'badge-found' : 'badge-lost');
     document.getElementById('user-detail-nama').textContent = item.nama;
     document.getElementById('user-detail-lokasi').textContent = item.lokasi || 'Lokasi tidak diisi';
     document.getElementById('user-detail-waktu').textContent = 'Dilaporkan ' + item.waktu + ' • Kategori: ' + (item.kategori || 'Lainnya');
-    document.getElementById('user-detail-ciri').textContent = item.ciri
-      ? 'Ciri khusus: ' + item.ciri + ' (hanya pemilik yang melihat detail ini).'
-      : 'Ciri khusus tidak diisi.';
+    document.getElementById('user-detail-ciri').textContent = milikSendiri
+      ? (item.ciri ? 'Ciri khusus: ' + item.ciri + ' (hanya pemilik yang melihat detail ini).' : 'Ciri khusus tidak diisi.')
+      : 'Ciri khusus disembunyikan sampai klaim diverifikasi.';
+
+    const hapusBtn = document.getElementById('user-detail-hapus');
+    if (hapusBtn) hapusBtn.hidden = !milikSendiri;
 
     const foundBtn = document.getElementById('user-detail-found');
     if (item.status === 'ditemukan') {
@@ -492,18 +627,33 @@
     showScreen('screen-detail-laporan');
   }
 
+  function namaLengkapPenemu() {
+    const nama = (profilSaya && profilSaya.nama) ? profilSaya.nama : 'Pengguna';
+    const nim = (profilSaya && profilSaya.nim) ? ' (' + profilSaya.nim + ')' : '';
+    return nama + nim;
+  }
+
   async function tandaiDitemukan(id) {
-    const item = laporanSaya.find(x => x.id === id);
+    const item = laporanSaya.find(x => x.id === id) || semuaLaporan.find(x => x.id === id);
     if (!item || item.status === 'ditemukan') return;
+    const penemu = namaLengkapPenemu();
+    const waktu = waktuSingkat();
     item.status = 'ditemukan';
-    item.penemu = 'Andi (2025150065)';
-    item.ditemukanWaktu = waktuSingkat();
+    item.penemu = penemu;
+    item.ditemukanWaktu = waktu;
+    const itemSemua = semuaLaporan.find(x => x.id === id);
+    if (itemSemua && itemSemua !== item) {
+      itemSemua.status = 'ditemukan';
+      itemSemua.penemu = penemu;
+      itemSemua.ditemukanWaktu = waktu;
+    }
     renderBeranda();
     renderLaporanSaya();
+    renderKlaimSaya();
     if (currentReportId === id) bukaDetailLaporan(id);
     showModal('ditemukan');
     await updateLaporanDiSupabase(id, {
-      status: item.status, penemu: item.penemu, ditemukanWaktu: item.ditemukanWaktu
+      status: 'ditemukan', penemu: penemu, ditemukanWaktu: waktu
     });
     await tambahNotif('ditemukan', item);
     simpanLaporan();
@@ -511,15 +661,18 @@
 
   async function hapusLaporan(id) {
     if (!window.confirm('Hapus laporan ini dari riwayat?')) return;
-    const itemFoto = (laporanSaya.find(x => x.id === id) || {}).foto || '';
+    const itemFoto = (semuaLaporan.find(x => x.id === id) || {}).foto || '';
+    semuaLaporan = semuaLaporan.filter(x => x.id !== id);
     laporanSaya = laporanSaya.filter(x => x.id !== id);
+    semuaNotifikasi = semuaNotifikasi.filter(n => n.reportId !== id);
     notifikasi = notifikasi.filter(n => n.reportId !== id);
     renderBeranda();
     renderLaporanSaya();
+    renderKlaimSaya();
     renderNotifikasi();
     if (currentReportId === id) {
       currentReportId = null;
-      showScreen('screen-riwayat-laporan');
+      showScreen(laporanSaya.length ? 'screen-riwayat-laporan' : 'screen-riwayat-laporan-empty');
     }
     showModal('hapus');
     await hapusFotoDiSupabase(itemFoto);
@@ -532,9 +685,6 @@
   const overlay = document.getElementById('modal-overlay');
   const modalTitle = document.getElementById('modal-title');
   const modalDesc = document.getElementById('modal-desc');
-  let lastScreen = 'screen-home';
-  let currentScreen = 'screen-login';
-
   const screenNavMap = {
     'screen-home': 'home',
     'screen-search': 'lapor',
@@ -607,7 +757,9 @@
       const nav = navBtn.dataset.nav;
       if (nav === 'home') showScreen('screen-home');
       if (nav === 'lapor') showScreen('screen-lapor');
-      if (nav === 'riwayat') showScreen('screen-riwayat-klaim');
+      if (nav === 'riwayat') {
+        showScreen(laporanSaya.length ? 'screen-riwayat-laporan' : 'screen-riwayat-laporan-empty');
+      }
       if (nav === 'feedback') showScreen('screen-feedback');
       return;
     }
@@ -628,6 +780,9 @@
     notifBtn.setAttribute('aria-expanded', String(akanDibuka));
     if (akanDibuka) {
       notifikasi.forEach(n => { n.read = true; });
+      semuaNotifikasi.forEach(n => {
+        if (notifikasi.some(x => x.id === n.id)) n.read = true;
+      });
       renderNotifikasi();
       if (db) {
         await Promise.all(notifikasi.map(n =>
@@ -647,28 +802,264 @@
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showScreen(el.dataset.target); } });
   });
 
-  // Login
+  // ===== Login / Logout =====
+  function updateGreeting() {
+    const el = document.getElementById('header-user');
+    if (!el) return;
+    const nama = (profilSaya && profilSaya.nama) ? profilSaya.nama : 'Pengguna';
+    const nim = (profilSaya && profilSaya.nim) ? ' (' + profilSaya.nim + ')' : '';
+    el.textContent = 'Halo, ' + nama + nim;
+  }
+
+  function tampilkanErrorLogin(pesan) {
+    const box = document.getElementById('login-error');
+    const text = document.getElementById('login-error-text');
+    if (text) text.textContent = pesan;
+    if (box) box.classList.add('visible');
+  }
+
+  function sembunyikanErrorLogin() {
+    const box = document.getElementById('login-error');
+    if (box) box.classList.remove('visible');
+  }
+
   const loginForm = document.getElementById('login-form');
-  const loginErr = document.getElementById('login-error');
-  loginForm.addEventListener('submit', (e) => {
+  const loginSubmit = document.getElementById('login-submit');
+  const loginSubmitHTML = loginSubmit ? loginSubmit.innerHTML : 'Masuk Sekarang';
+
+  function setLoginLoading(aktif) {
+    if (!loginSubmit) return;
+    loginSubmit.disabled = aktif;
+    loginSubmit.innerHTML = aktif ? 'Memproses...' : loginSubmitHTML;
+  }
+
+  async function cekNimTerdaftar(nim) {
+    // Fungsi SQL nim_terdaftar() hanya mengembalikan boolean.
+    const { data, error } = await db.rpc('nim_terdaftar', { nim_input: nim });
+    if (error) throw new Error('RPC nim_terdaftar gagal: ' + error.message);
+    return !!data;
+  }
+
+  async function setelahLoginSupabase(session) {
+    if (!session || !session.user) {
+      throw new Error('Sesi login tidak ditemukan. Coba lagi.');
+    }
+    userId = session.user.id;
+    const statusEl = document.getElementById('data-status');
+    if (statusEl) {
+      statusEl.textContent = 'Tersambung Supabase';
+      statusEl.classList.add('ok');
+    }
+    await muatProfil();
+    await muatDariSupabase();
+    pasangRealtime();
+    showScreen('screen-home');
+  }
+
+  async function loginDenganSupabase(nama, nim, pw) {
+    const nimEmail = nim.replace(/[^a-zA-Z0-9._-]/g, '');
+    const email = nimEmail + '@' + EMAIL_DOMAIN;
+    let terdaftar = null;
+
+    try {
+      terdaftar = await cekNimTerdaftar(nim);
+    } catch (err) {
+      // Kalau fungsi SQL belum dipasang, coba langsung login lalu daftar.
+      console.warn('[KampusFind] Cek NIM via RPC gagal, fallback ke alur login/daftar:', err.message);
+    }
+
+    if (terdaftar === true) {
+      const { data, error } = await db.auth.signInWithPassword({ email, password: pw });
+      if (error) throw new Error('NIM/NIDN atau kata sandi salah.');
+      await setelahLoginSupabase(data.session);
+      return;
+    }
+
+    // Kalau nama kosong (mungkin akun lama) atau RPC tidak tersedia,
+    // coba masuk dulu sebelum membuat akun baru.
+    if (!nama || terdaftar === null) {
+      const { data: cobaMasuk, error: cobaMasukError } = await db.auth.signInWithPassword({ email, password: pw });
+      if (!cobaMasukError && cobaMasuk.session) {
+        await setelahLoginSupabase(cobaMasuk.session);
+        return;
+      }
+    }
+
+    if (!nama) {
+      throw new Error('Nama lengkap wajib diisi untuk membuat akun baru. Jika sudah punya akun, periksa kembali kata sandi.');
+    }
+
+    const { data: signUpData, error: signUpError } = await db.auth.signUp({
+      email,
+      password: pw,
+      options: { data: { nama, nim } }
+    });
+
+    if (signUpError) {
+      // Bisa jadi akun sudah ada (mis. RPC belum dipasang). Coba login.
+      const pesan = String(signUpError.message || '').toLowerCase();
+      if (pesan.includes('already') || pesan.includes('registered') || pesan.includes('exists')) {
+        const { data: signInData, error: signInError } = await db.auth.signInWithPassword({ email, password: pw });
+        if (signInError) throw new Error('NIM/NIDN atau kata sandi salah.');
+        await setelahLoginSupabase(signInData.session);
+        return;
+      }
+      throw new Error(signUpError.message || 'Gagal membuat akun.');
+    }
+
+    if (!signUpData.session) {
+      // Supabase menyamarkan akun yang sudah ada: user.identities kosong.
+      const akunSudahAda = signUpData.user && Array.isArray(signUpData.user.identities)
+        && signUpData.user.identities.length === 0;
+      if (akunSudahAda) {
+        const { data: signInData, error: signInError } = await db.auth.signInWithPassword({ email, password: pw });
+        if (signInError) throw new Error('NIM/NIDN atau kata sandi salah.');
+        await setelahLoginSupabase(signInData.session);
+        return;
+      }
+      throw new Error('Akun dibuat, tetapi email konfirmasi masih aktif. Nonaktifkan "Confirm email" di Supabase Authentication → Providers → Email, lalu masuk lagi.');
+    }
+
+    // Pastikan profil tersimpan (trigger SQL biasanya sudah membuatnya).
+    const userBaru = signUpData.user;
+    if (userBaru) {
+      const { error: profilError } = await db.from(tabelProfil).upsert({
+        id: userBaru.id,
+        nama: nama,
+        nim: nim
+      }, { onConflict: 'id' });
+      if (profilError) console.warn('[KampusFind] Gagal simpan profil:', profilError.message);
+    }
+    await setelahLoginSupabase(signUpData.session);
+  }
+
+  async function loginLokal(nama, nim, pw) {
+    const hash = await hashPassword(pw);
+    const profilTersimpan = muatProfilLokal(nim);
+
+    if (profilTersimpan) {
+      if (profilTersimpan.passwordHash !== hash) {
+        throw new Error('NIM/NIDN atau kata sandi salah.');
+      }
+      profilSaya = profilTersimpan;
+    } else {
+      if (!nama) {
+        throw new Error('Nama lengkap wajib diisi untuk membuat akun baru.');
+      }
+      profilSaya = {
+        id: 'local-' + nim,
+        nama: nama,
+        nim: nim,
+        passwordHash: hash
+      };
+      simpanProfilLokal(profilSaya);
+    }
+
+    userId = profilSaya.id;
+    try { localStorage.setItem(SESI_KEY, nim); } catch (_) {}
+    updateGreeting();
+    muatLocalStorage();
+    renderBeranda();
+    renderLaporanSaya();
+    renderKlaimSaya();
+    renderNotifikasi();
+    showScreen('screen-home');
+  }
+
+  async function prosesLogin(e) {
     e.preventDefault();
-    const id = document.getElementById('login-id').value.trim();
-    const pw = document.getElementById('login-password').value;
-    if (id && pw.length >= 4) { loginErr.classList.remove('visible'); showScreen('screen-home'); }
-    else { loginErr.classList.add('visible'); }
-  });
+    sembunyikanErrorLogin();
+    const nama = (document.getElementById('login-nama').value || '').trim();
+    const nim = (document.getElementById('login-id').value || '').trim();
+    const pw = document.getElementById('login-password').value || '';
+
+    if (!nim) { tampilkanErrorLogin('NIM/NIDN wajib diisi.'); return; }
+    if (!/^[a-zA-Z0-9._-]+$/.test(nim)) {
+      tampilkanErrorLogin('NIM/NIDN hanya boleh berisi huruf, angka, titik, garis bawah, atau strip.');
+      return;
+    }
+    if (pw.length < 6) { tampilkanErrorLogin('Kata sandi minimal 6 karakter.'); return; }
+
+    setLoginLoading(true);
+    try {
+      if (db) {
+        await loginDenganSupabase(nama, nim, pw);
+      } else {
+        await loginLokal(nama, nim, pw);
+      }
+    } catch (err) {
+      console.warn('[KampusFind] Login gagal:', err);
+      tampilkanErrorLogin((err && err.message) || 'Login gagal. Coba lagi.');
+    } finally {
+      setLoginLoading(false);
+    }
+  }
+
+  async function logout() {
+    if (db) {
+      try { await db.auth.signOut(); } catch (_) {}
+      if (channelRealtime) {
+        try { db.removeChannel(channelRealtime); } catch (_) {}
+        channelRealtime = null;
+      }
+    } else {
+      try { localStorage.removeItem(SESI_KEY); } catch (_) {}
+    }
+    userId = null;
+    profilSaya = null;
+    semuaLaporan = [];
+    laporanSaya = [];
+    semuaNotifikasi = [];
+    notifikasi = [];
+    const statusEl = document.getElementById('data-status');
+    if (statusEl) {
+      statusEl.textContent = db ? 'Tersambung Supabase' : 'Mode lokal — data belum tersinkron';
+      statusEl.classList.remove('ok');
+    }
+    updateGreeting();
+    renderBeranda();
+    renderLaporanSaya();
+    renderKlaimSaya();
+    renderNotifikasi();
+    const panel = document.getElementById('notif-panel');
+    const bell = document.getElementById('notif-btn');
+    if (panel) panel.hidden = true;
+    if (bell) bell.setAttribute('aria-expanded', 'false');
+    sembunyikanErrorLogin();
+    const form = document.getElementById('login-form');
+    if (form) form.reset();
+    showScreen('screen-login');
+  }
+
+  loginForm.addEventListener('submit', prosesLogin);
   document.getElementById('toggle-password').addEventListener('click', () => {
     const inp = document.getElementById('login-password');
     inp.type = inp.type === 'password' ? 'text' : 'password';
   });
+  document.getElementById('logout-btn').addEventListener('click', logout);
 
-  // Lapor
+  // ===== Realtime (Supabase) =====
+  function pasangRealtime() {
+    if (!db || !userId || channelRealtime) return;
+    let timerMuatUlang = null;
+    function jadwalMuatUlang() {
+      clearTimeout(timerMuatUlang);
+      timerMuatUlang = setTimeout(muatDariSupabase, 250);
+    }
+    channelRealtime = db.channel('kampusfind-perubahan-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: tabelLaporan }, jadwalMuatUlang)
+      .on('postgres_changes', { event: '*', schema: 'public', table: tabelNotifikasi }, jadwalMuatUlang)
+      .subscribe();
+  }
+
+  // ===== Form Lapor =====
   document.querySelectorAll('.segmented-btn[data-seg]').forEach(btn => {
     btn.addEventListener('click', () => {
       btn.parentElement.querySelectorAll('.segmented-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
       btn.classList.add('active'); btn.setAttribute('aria-selected', 'true');
     });
   });
+
   // Foto: data URL untuk pratinjau/localStorage, File asli untuk diunggah ke Supabase Storage
   let fotoSementara = '';
   let fotoFileSementara = null;
@@ -734,7 +1125,11 @@
     .map(h => h.textContent.toLowerCase().trim());
   function syncDuplicateWarning() {
     const name = (laporNama.value || '').toLowerCase().trim();
-    const duplicate = !!name && existingNames.some(existing => existing.includes(name) || name.includes(existing));
+    const namaLaporan = semuaLaporan
+      .map(item => String(item.nama || '').toLowerCase().trim())
+      .filter(Boolean);
+    const duplicate = !!name && (existingNames.some(existing => existing.includes(name) || name.includes(existing)) ||
+      namaLaporan.some(existing => existing.includes(name) || name.includes(existing)));
     duplicateWarning.classList.toggle('visible', duplicate);
     return duplicate;
   }
@@ -746,17 +1141,18 @@
 
     kirimLaporanBtn.disabled = true;
     try {
-      await authReady;
       const statusBtn = document.querySelector('.segmented-btn[data-seg].active');
       const laporanBaru = {
-        id: 'lapor-' + Date.now(),
+        id: 'lapor-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         nama: (laporNama.value || '').trim() || 'Barang tanpa nama',
         kategori: document.getElementById('lapor-kategori').value,
         status: statusBtn ? statusBtn.dataset.seg : 'hilang',
         lokasi: (document.getElementById('lapor-lokasi').value || '').trim(),
         ciri: (document.getElementById('lapor-ciri').value || '').trim(),
         foto: fotoSementara,
-        waktu: waktuSingkat()
+        userId: userId,
+        waktu: waktuSingkat(),
+        createdAt: new Date().toISOString()
       };
 
       // Di Supabase, foto diunggah ke Storage dan yang disimpan adalah URL-nya
@@ -766,8 +1162,10 @@
       }
 
       laporanSaya.push(laporanBaru);
+      semuaLaporan.push(laporanBaru);
       renderBeranda();
       renderLaporanSaya();
+      renderKlaimSaya();
 
       await simpanLaporanKeSupabase(laporanBaru);
       await tambahNotif(laporanBaru.status === 'ditemukan' ? 'ditemukan' : 'hilang', laporanBaru);
@@ -843,7 +1241,6 @@
   document.getElementById('star-rating').addEventListener('mouseleave', () => paintStars(rating));
   document.getElementById('feedback-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await authReady;
     const fb = {
       id: 'fb-' + Date.now(),
       rating: rating,
@@ -862,33 +1259,55 @@
     showModal('feedback');
   });
 
-  // Tampilkan cache dulu, lalu ganti dengan data Supabase setelah auth siap
-  muatLocalStorage();
-  renderBeranda();
-  renderLaporanSaya();
-  renderNotifikasi();
+  // ===== Mulai aplikasi =====
+  async function mulai() {
+    syncNav('screen-login');
+    updateGreeting();
+    renderNotifikasi();
 
-  if (db) {
-    authReady.then(() => {
-      if (!db) {
-        renderBeranda();
-        renderLaporanSaya();
-        renderNotifikasi();
-        return;
+    if (!db) {
+      // Mode lokal: auto-login kalau sebelumnya sudah masuk di browser ini.
+      let nimAktif = null;
+      try { nimAktif = localStorage.getItem(SESI_KEY); } catch (_) {}
+      if (nimAktif) {
+        const profilTersimpan = muatProfilLokal(nimAktif);
+        if (profilTersimpan) {
+          profilSaya = profilTersimpan;
+          userId = profilSaya.id;
+          updateGreeting();
+          muatLocalStorage();
+          renderBeranda();
+          renderLaporanSaya();
+          renderKlaimSaya();
+          renderNotifikasi();
+          showScreen('screen-home');
+          return;
+        }
       }
-      muatDariSupabase();
-      // Realtime bisa memicu banyak event sekaligus; gabungkan jadi satu muat ulang
-      let timerMuatUlang = null;
-      function jadwalMuatUlang() {
-        clearTimeout(timerMuatUlang);
-        timerMuatUlang = setTimeout(muatDariSupabase, 250);
+      showScreen('screen-login');
+      return;
+    }
+
+    // Mode Supabase: cek sesi yang tersimpan.
+    try {
+      const { data: { session }, error } = await db.auth.getSession();
+      if (error) throw error;
+      if (session && session.user) {
+        await setelahLoginSupabase(session);
+      } else {
+        showScreen('screen-login');
       }
-      db.channel('kampusfind-perubahan')
-        .on('postgres_changes', { event: '*', schema: 'public', table: tabelLaporan }, jadwalMuatUlang)
-        .on('postgres_changes', { event: '*', schema: 'public', table: tabelNotifikasi }, jadwalMuatUlang)
-        .subscribe();
-    });
+    } catch (err) {
+      console.warn('[KampusFind] Gagal cek sesi Supabase:', err.message);
+      db = null;
+      const statusEl = document.getElementById('data-status');
+      if (statusEl) {
+        statusEl.textContent = 'Mode lokal — data belum tersinkron';
+        statusEl.classList.remove('ok');
+      }
+      showScreen('screen-login');
+    }
   }
 
-  syncNav('screen-login');
+  mulai();
 })();

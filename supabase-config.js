@@ -18,7 +18,7 @@ if (window.supabase && typeof window.supabase.createClient === 'function') {
     window.SUPABASE_URL,
     window.SUPABASE_ANON_KEY,
     // Session dipertahankan supaya auth.uid() tetap ada setelah refresh.
-    // Aktifkan: Authentication -> Sign In / Providers -> Anonymous Sign-Ins = ON
+    // Login memakai email/password (email otomatis dari NIM), bukan anonymous.
     { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
   );
 } else {

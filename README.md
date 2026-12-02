@@ -3,7 +3,7 @@
 Buka **`index.html`** langsung di browser (Chrome / Edge / Firefox). Tidak perlu install apa pun. Aplikasi tetap jalan tanpa internet memakai `localStorage`; kalau Supabase sudah diisi, data laporan/foto/notifikasi tersinkron lewat internet.
 
 ## Cara pakai singkat
-1. Di halaman **Masuk**, isi NIM/NIDN bebas (sudah terisi `2025150065`) dan kata sandi minimal 4 karakter (sudah terisi `rahasia123`), lalu klik **Masuk Sekarang**.
+1. Di halaman **Masuk**, isi **Nama Lengkap**, **NIM/NIDN**, dan **Kata Sandi** (minimal 6 karakter), lalu klik **Masuk Sekarang**. NIM pertama kali yang belum terdaftar otomatis dibuatkan akun; NIM yang sudah terdaftar cukup diisi bersama kata sandinya (nama boleh dikosongkan). Tiap NIM punya halaman, sapaan, dan riwayat sendiri. Tombol **Keluar** ada di kanan atas Beranda.
 2. Dari **Beranda**, klik kartu barang atau banner **Smart Match** untuk membuka detail, lalu **Kirim Pengajuan Klaim**.
 3. Tombol **+ Lapor**, **Riwayat**, dan **Feedback** di navigasi bawah semuanya berfungsi.
 4. Di halaman pencarian, ketik nama barang atau pilih chip kategori untuk memfilter hasil.
@@ -13,7 +13,7 @@ Buka **`index.html`** langsung di browser (Chrome / Edge / Firefox). Tidak perlu
 8. Laporan baru juga langsung muncul di **Beranda** → **Laporan Terbaru Kampus**. Klik kartunya untuk membuka detail; tombol **Saya Menemukan Barang Ini** mengubah status jadi `DITEMUKAN`.
 9. Ikon lonceng di Beranda menampilkan notifikasi. Tiap notifikasi punya tombol **WhatsApp** (pesan siap kirim via `wa.me`) dan **Email** (`mailto:`). Buka panel untuk menandai notifikasi sudah dibaca.
 10. Di **Riwayat → Laporan Saya**, tombol **Hapus** pada kartu (atau **Hapus Laporan Ini** di detail) menghapus laporan beserta notifikasinya.
-11. Laporan dan notifikasi tersimpan di Supabase (atau `localStorage` jika Supabase belum aktif), jadi tetap muncul setelah refresh dan bisa dilihat dari perangkat lain. Tombol **Riwayat → Laporan Saya** otomatis membuka daftar berisi laporan jika sudah ada; jika belum ada, membuka tampilan kosong.
+11. Laporan dan notifikasi tersimpan di Supabase (atau `localStorage` jika Supabase belum aktif), jadi tetap muncul setelah refresh dan bisa dilihat dari perangkat lain. **Riwayat → Laporan Saya** hanya menampilkan laporan milik akun yang sedang login (tidak pernah laporan user lain); jika belum ada laporan, yang terbuka adalah tampilan kosong. Sapaan di Beranda memakai nama & NIM akun yang login.
 12. Form **Kirim Feedback** menyimpan rating bintang + kritik/saran ke tabel `feedback` (atau `localStorage` jika Supabase belum aktif), lalu menampilkan popup konfirmasi. Pengajuan klaim juga menampilkan popup.
 
 ## Mengubah nama
@@ -26,19 +26,19 @@ Perubahan di blok itu otomatis mengubah `<title>`, meta, teks ber-`data-text`, d
 
 ## Koneksi Supabase (database + foto bersama)
 1. Buat project di https://supabase.com.
-2. Aktifkan **Authentication → Sign In / Providers → Anonymous Sign-Ins = ON**. Ini dipakai supaya `auth.uid()` ada tanpa mengubah alur login NIM di aplikasi.
+2. Aktifkan **Authentication → Sign In / Providers → Email** dan **matikan Confirm email** (Email → Confirm email = OFF). Aplikasi membuat email sintetis dari NIM (`<nim>@kampusfind.app`) dan memakai Supabase Auth untuk kata sandi, jadi `auth.uid()` selalu ada setelah login.
 3. Buka **SQL Editor → New query**, tempel isi `supabase-schema.sql`, klik **Run**. SQL ini membuat tabel `laporan` + `notifikasi` (ada kolom `user_id`), Realtime, RLS `auth.uid() = user_id`, trigger pembatas ubah laporan, **dan bucket `foto-barang`**. Aman dijalankan ulang.
 4. Buka `supabase-config.js`. Isi `window.SUPABASE_URL` dan `window.SUPABASE_ANON_KEY` dari **Project Settings → API** (publishable key aman di frontend; **jangan** pakai `service_role`).
 5. `index.html` sudah memuat SDK Supabase, lalu `supabase-config.js`, lalu `script.js` — **urutan ini jangan diubah**.
 6. Setelah aktif: laporan + notifikasi tersimpan di tabel, foto di-upload ke `foto-barang/<user_id>/...`, dan perubahan user lain muncul otomatis (Realtime). Semua user boleh baca feed Beranda, tapi hanya pemilik yang bisa hapus laporan/foto dan melihat notifikasinya.
-7. Kalau Anonymous Sign-Ins belum aktif / key belum diisi, aplikasi otomatis memakai `localStorage` dan foto jadi data URL — tidak error.
+7. Kalau key belum diisi (SDK tidak bisa membuat client), aplikasi otomatis memakai `localStorage` dan foto jadi data URL — tidak error. Di mode lokal, akun juga dipisah per NIM memakai hash kata sandi di browser.
 
 ## Database user & feedback (Kritik & Saran)
 Jalankan `supabase-user-feedback.sql` di **SQL Editor** **setelah** `supabase-schema.sql` berhasil. File ini membuat:
 
-- `public.profil` — `id` = `auth.users.id`, `nim`, `nama`, `role`, `avatar_url`. Profil dibuat otomatis lewat trigger saat user login Anonymous (password tetap diurus Supabase Auth, **tidak** disimpan di tabel ini).
+- `public.profil` — `id` = `auth.users.id`, `nim`, `nama`, `role`, `avatar_url`. Profil dibuat otomatis lewat trigger saat akun baru dibuat, dan **NIM dibuat unik** supaya satu NIM = satu akun. Kata sandi tetap diurus Supabase Auth, **tidak** disimpan di tabel ini.
 - `public.feedback` — `id`, `user_id`, `rating` (1–5 bintang), `isi` (kritik/saran), `dibaca`, `created_at`. Sesuai dengan form **Kritik & Saran Layanan**.
-- RLS: profil bisa dibaca user login, hanya pemilik yang bisa ubah. Feedback hanya bisa dilihat/diubah/dihapus oleh pemiliknya; admin melihat semua lewat Table Editor.
+- RLS: tiap user hanya bisa membaca/mengubah profilnya sendiri. Fungsi `nim_terdaftar()` mengecek NIM saat login tanpa membocorkan data profil (hanya `true/false`). Feedback hanya bisa dilihat/diubah/dihapus oleh pemiliknya; admin melihat semua lewat Table Editor.
 - Realtime aktif untuk kedua tabel.
 
 Form feedback di aplikasi sudah disambungkan: tombol **Kirim Feedback** menyimpan rating + isi ke tabel `feedback` (atau `localStorage` kalau Supabase belum aktif). Nama tabel ada di `supabase-config.js` sebagai `tabelProfil` dan `tabelFeedback`.
@@ -84,10 +84,12 @@ RLS memakai `user_id uuid references auth.users` + `auth.uid()`:
 - **Klaim "ditemukan"**: finder boleh mengubah status/penemu/waktu, tapi trigger `jaga_laporan_asing` melarang mengubah nama, kategori, lokasi, ciri, foto, atau `user_id` milik pemilik.
 - **Notifikasi**: hanya pemilik yang melihat/menandai dibaca/menghapus; notifikasi "ditemukan" untuk pemilik boleh dibuat oleh finder.
 
-Identitas memakai **Anonymous Sign-Ins**, jadi tiap browser dapat UUID tersendiri dan data tidak hilang setelah refresh. Jika browser dibersihkan / pindah perangkat, UID berubah — untuk akun permanen, nanti bisa di-upgrade ke email via `updateUser()` dengan UID yang sama.
+Identitas memakai **Supabase Auth email/password** dengan email sintetis `<nim>@kampusfind.app`. Satu NIM = satu akun, jadi data (riwayat, klaim, notifikasi) tetap milik akun itu meskipun login dari perangkat lain. Sapaan Beranda dan isi Riwayat selalu mengikuti akun yang sedang login. Di mode `localStorage`, akun disimpan per NIM beserta hash kata sandi di browser tersebut.
+
+Catatan migrasi: laporan lama dari versi **Anonymous Sign-In** tidak otomatis terhubung ke akun NIM baru (UID anonymous berbeda). Setelah login dengan NIM, buat laporan baru; laporan lama tetap tampil di feed Beranda sebagai data publik.
 
 Foto dikompres ke maks. 720 px/JPEG kualitas 0,7 sebelum di-upload. Kalau bucket belum ada, foto jatuh ke data URL di database/localStorage — ukurannya lebih besar, jadi sebaiknya jalankan SQL schema agar bucket tersedia.
 
 Tombol **WhatsApp** dan **Email** hanya membuka aplikasi dengan pesan/subjek yang sudah terisi; pengguna masih harus menekan **Kirim** sendiri. Prototipe ini **tidak bisa mengirim notifikasi otomatis**. Untuk notifikasi sungguhan (WA/email otomatis) dan laporan yang bersama antar-user, diperlukan backend + database + layanan seperti WhatsApp Business API / SMTP.
 
- Struktur `index.html` sudah divalidasi dan tidak ada error HTML yang ditandai merah di editor.
+Struktur `index.html` sudah divalidasi dan tidak ada error HTML yang ditandai merah di editor.

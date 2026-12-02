@@ -94,32 +94,40 @@
       </div>
       <form class="login-card" id="login-form" novalidate>
         <h2>Masuk Akun Kampus</h2>
-        <p class="muted">Silakan masuk menggunakan kredensial akademik</p>
+        <p class="muted">Isi data diri Anda. Akun baru dibuat otomatis saat pertama kali masuk.</p>
         <div class="form-stack">
+          <label class="field">
+            <span class="field-label">Nama Lengkap</span>
+            <span class="input-wrap">
+              <span class="input-icon"><svg width="16" height="16"><use href="#i-user"/></svg></span>
+              <input id="login-nama" type="text" autocomplete="name" placeholder="Contoh: Andi Saputra">
+            </span>
+          </label>
           <label class="field">
             <span class="field-label">NIM / NIDN</span>
             <span class="input-wrap">
               <span class="input-icon"><svg width="16" height="16"><use href="#i-user"/></svg></span>
-              <input id="login-id" type="text" inputmode="numeric" autocomplete="username" value="2025150065" placeholder="2025150065">
+              <input id="login-id" type="text" inputmode="numeric" autocomplete="username" placeholder="2025150065">
             </span>
           </label>
           <div class="field">
             <label class="field-label" for="login-password">Kata Sandi</label>
             <span class="input-wrap">
               <span class="input-icon"><svg width="16" height="16"><use href="#i-lock"/></svg></span>
-              <input id="login-password" type="password" autocomplete="current-password" value="rahasia123" placeholder="••••••••••">
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter">
               <button class="input-action" id="toggle-password" type="button" aria-label="Tampilkan kata sandi">
                 <svg width="16" height="16"><use href="#i-eye"/></svg>
               </button>
             </span>
           </div>
         </div>
-        <button class="btn btn-primary btn-block" type="submit" style="margin-top:16px">
+        <button class="btn btn-primary btn-block" id="login-submit" type="submit" style="margin-top:16px">
           Masuk Sekarang <svg width="16" height="16"><use href="#i-arrow"/></svg>
         </button>
+        <p class="login-hint">Sudah punya akun? Cukup isi NIM dan kata sandi. Nama lengkap dipakai saat membuat akun baru.</p>
         <div class="alert alert-error" id="login-error" role="alert">
           <svg width="16" height="16"><use href="#i-alert"/></svg>
-          <span>NIM/NIDN tidak terdaftar atau kata sandi salah.</span>
+          <span id="login-error-text">NIM/NIDN tidak terdaftar atau kata sandi salah.</span>
         </div>
         <p class="login-footer" data-text="footer">Portal Layanan Terpadu Kampus • Kelompok 6</p>
       </form>
@@ -135,13 +143,16 @@
         <div class="header-top">
           <div>
             <p class="header-greeting">Selamat Datang,</p>
-            <p class="header-user">Halo, Andi (2025150065)</p>
+            <p class="header-user" id="header-user">Halo, Pengguna</p>
             <p class="data-status" id="data-status">Mode lokal — data belum tersinkron</p>
           </div>
-          <button class="notif-btn" id="notif-btn" type="button" aria-label="Notifikasi" aria-expanded="false">
-            <svg width="18" height="18"><use href="#i-bell"/></svg>
-            <span class="notif-badge" id="notif-badge">0</span>
-          </button>
+          <div class="header-actions">
+            <button class="notif-btn" id="notif-btn" type="button" aria-label="Notifikasi" aria-expanded="false">
+              <svg width="18" height="18"><use href="#i-bell"/></svg>
+              <span class="notif-badge" id="notif-badge">0</span>
+            </button>
+            <button class="logout-btn" id="logout-btn" type="button">Keluar</button>
+          </div>
         </div>
         <div class="notif-panel" id="notif-panel" hidden>
           <div class="notif-panel-head">
@@ -247,7 +258,7 @@
           <h3>Ajukan Klaim Kepemilikan</h3>
           <label class="field">
             <span class="field-label-sm">Bukti Ciri Khusus</span>
-            <span class="input-wrap"><input type="text" value="Ada stiker kecil bertuliskan ANDI di adaptor"></span>
+            <span class="input-wrap"><input type="text" placeholder="Contoh: ada stiker nama di adaptor"></span>
           </label>
           <span class="file-chip"><svg width="13" height="13"><use href="#i-check"/></svg> bukti_nota_charger.jpg</span>
           <button class="btn btn-primary btn-block claim-submit" type="button">Kirim Pengajuan Klaim</button>
@@ -341,7 +352,7 @@
           <h3>Ajukan Klaim Kepemilikan</h3>
           <label class="field">
             <span class="field-label-sm">Bukti Ciri Khusus</span>
-            <span class="input-wrap"><input type="text" value="Deengan NIM 2025150065"></span>
+            <span class="input-wrap"><input type="text" placeholder="Contoh: NIM yang tertera pada KTM"></span>
           </label>
           <span class="file-chip"><svg width="13" height="13"><use href="#i-check"/></svg> bukti_KTM.jpg</span>
           <button class="btn btn-primary btn-block claim-submit" type="button">Kirim Pengajuan Klaim</button>
@@ -434,7 +445,7 @@
           </label>
           <label class="field secret-box">
             <span class="secret-head"><svg width="13" height="13"><use href="#i-lock"/></svg> Ciri Khusus (Rahasia)</span>
-            <span class="input-wrap white"><input id="lapor-ciri" type="text" value="Ada stiker nama ANDI di adaptor"></span>
+            <span class="input-wrap white"><input id="lapor-ciri" type="text" placeholder="Contoh: ada stiker nama di adaptor (hanya pemilik yang melihat)"></span>
           </label>
           <label class="upload-box" for="photo-upload">
             <svg width="20" height="20"><use href="#i-upload"/></svg>
@@ -471,11 +482,11 @@
           <button class="segmented-btn" type="button" data-riwayat="laporan">Laporan Saya</button>
           <button class="segmented-btn active" type="button" data-riwayat="klaim">Klaim Saya</button>
         </div>
-        <div class="claim-status-card">
-          <span class="status-pill"><svg width="12" height="12"><use href="#i-check"/></svg> KLAIM DISETUJUI ADMIN</span>
-          <h2>Charger Laptop Asus 65W</h2>
-          <p class="location approved"><svg width="13" height="13"><use href="#i-pin"/></svg> Pos Keamanan Rektorat Lt. 1</p>
-          <p class="success-message">Terimakasih telah bekerja sama dengan kami untuk menemukan barang yang hilang</p>
+        <div id="klaim-saya-list"></div>
+        <div class="empty-card" id="klaim-saya-empty">
+          <svg class="empty-icon" width="96" height="96"><use href="#i-search"/></svg>
+          <h2>Belum Ada Klaim</h2>
+          <p>Klaim akan muncul di sini setelah ada laporan Anda yang ditandai ditemukan.</p>
         </div>
       </div>
       <nav class="bottom-nav" aria-label="Navigasi utama">
@@ -503,7 +514,7 @@
         <div class="empty-card">
           <svg class="empty-icon" width="96" height="96"><use href="#i-search"/></svg>
           <h2>Belum Ada Laporan Yang Diajukan</h2>
-          <p>Masuk ke halaman lapor untuk membuat laporan</p>
+          <p>Laporan yang Anda buat akan muncul di sini. Masuk ke halaman lapor untuk membuat laporan.</p>
           <button class="btn btn-green" type="button" data-target="screen-lapor">Buka Halaman Lapor</button>
         </div>
       </div>
@@ -533,35 +544,7 @@
           <h2>Laporan Baru Saya</h2>
           <span class="muted-small" id="laporan-baru-count"></span>
         </div>
-        <div class="item-list" id="riwayat-laporan-list">
-          <div class="item-card static">
-            <span class="item-thumb thumb-wallet muted-thumb"><svg width="40" height="40"><use href="#i-wallet"/></svg></span>
-            <span class="item-body">
-              <span class="badge badge-claimed">SUDAH DI KLAIM</span>
-              <strong class="item-title">Dompet Kulit Cokelat</strong>
-              <span class="item-meta">Kantin Pusat • 4 jam lalu</span>
-            </span>
-          </div>
-          <div class="item-card static">
-            <span class="item-thumb thumb-ktm">
-              <span class="ktm-mock"><span class="ktm-bar"></span><span class="ktm-photo"></span><span class="ktm-line"></span><span class="ktm-line short"></span></span>
-              <span class="blur-tag">BLUR</span>
-            </span>
-            <span class="item-body">
-              <span class="badge badge-claimed">SUDAH DI KLAIM</span>
-              <strong class="item-title">KTM Mahasiswa Teknik</strong>
-              <span class="item-meta">Parkiran Gedung B • Kemarin</span>
-            </span>
-          </div>
-          <div class="item-card static">
-            <span class="item-thumb thumb-charger"><svg width="40" height="40"><use href="#i-charger"/></svg></span>
-            <span class="item-body">
-              <span class="badge badge-claimed">SUDAH DI KLAIM</span>
-              <strong class="item-title">Charger Laptop Asus 65W</strong>
-              <span class="item-meta">Perpustakaan Lt. 2 • 2 jam lalu</span>
-            </span>
-          </div>
-        </div>
+        <div class="item-list" id="riwayat-laporan-list"></div>
       </div>
       <nav class="bottom-nav" aria-label="Navigasi utama">
         <button class="nav-item" type="button" data-nav="home"><span class="nav-icon nav-home"></span><span data-nav-label="home">Beranda</span></button>
