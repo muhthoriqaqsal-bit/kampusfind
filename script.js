@@ -951,7 +951,6 @@
     }
 
     userId = profilSaya.id;
-    try { localStorage.setItem(SESI_KEY, nim); } catch (_) {}
     updateGreeting();
     muatLocalStorage();
     renderBeranda();
@@ -1261,48 +1260,22 @@
     updateGreeting();
     renderNotifikasi();
 
-    if (!db) {
-      // Mode lokal: auto-login kalau sebelumnya sudah masuk di browser ini.
-      let nimAktif = null;
-      try { nimAktif = localStorage.getItem(SESI_KEY); } catch (_) {}
-      if (nimAktif) {
-        const profilTersimpan = muatProfilLokal(nimAktif);
-        if (profilTersimpan) {
-          profilSaya = profilTersimpan;
-          userId = profilSaya.id;
-          updateGreeting();
-          muatLocalStorage();
-          renderBeranda();
-          renderLaporanSaya();
-          renderKlaimSaya();
-          renderNotifikasi();
-          showScreen('screen-home');
-          return;
-        }
-      }
-      showScreen('screen-login');
-      return;
-    }
-
-    // Mode Supabase: cek sesi yang tersimpan.
+    // Selalu mulai dari halaman login: sesi lama tidak boleh langsung
+    // membuka Beranda sebelum nama, NIM, dan kata sandi diisi.
+    userId = null;
+    profilSaya = null;
+    semuaLaporan = [];
+    laporanSaya = [];
+    semuaNotifikasi = [];
+    notifikasi = [];
+    try { localStorage.removeItem(SESI_KEY); } catch (_) {}
     try {
-      const { data: { session }, error } = await db.auth.getSession();
-      if (error) throw error;
-      if (session && session.user) {
-        await setelahLoginSupabase(session);
-      } else {
-        showScreen('screen-login');
-      }
-    } catch (err) {
-      console.warn('[KampusFind] Gagal cek sesi Supabase:', err.message);
-      db = null;
-      const statusEl = document.getElementById('data-status');
-      if (statusEl) {
-        statusEl.textContent = 'Mode lokal — data belum tersinkron';
-        statusEl.classList.remove('ok');
-      }
-      showScreen('screen-login');
-    }
+      // Bersihkan sesi Supabase lama yang sempat tersimpan di browser.
+      Object.keys(localStorage).forEach(key => {
+        if (/^sb-.*-auth-token/.test(key)) localStorage.removeItem(key);
+      });
+    } catch (_) {}
+    showScreen('screen-login');
   }
 
   mulai();

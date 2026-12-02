@@ -17,9 +17,9 @@ if (window.supabase && typeof window.supabase.createClient === 'function') {
   window.supabaseClient = window.supabase.createClient(
     window.SUPABASE_URL,
     window.SUPABASE_ANON_KEY,
-    // Session dipertahankan supaya auth.uid() tetap ada setelah refresh.
-    // Login memakai email/password (email otomatis dari NIM), bukan anonymous.
-    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
+    // Session TIDAK disimpan supaya setiap buka aplikasi selalu mulai dari
+    // halaman login (nama, NIM, dan kata sandi wajib diisi dulu).
+    { auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false } }
   );
 } else {
   console.warn('[KampusFind] SDK Supabase belum dimuat — aplikasi memakai localStorage.');

@@ -3,7 +3,7 @@
 Buka **`index.html`** langsung di browser (Chrome / Edge / Firefox). Tidak perlu install apa pun. Aplikasi tetap jalan tanpa internet memakai `localStorage`; kalau Supabase sudah diisi, data laporan/foto/notifikasi tersinkron lewat internet.
 
 ## Cara pakai singkat
-1. Di halaman **Masuk**, isi **Nama Lengkap**, **NIM/NIDN**, dan **Kata Sandi** (minimal 6 karakter) — ketiganya **wajib**. Login baru diproses kalau semuanya terisi. NIM pertama kali yang belum terdaftar otomatis dibuatkan akun; NIM yang sudah terdaftar langsung masuk setelah kata sandinya benar. Nama & NIM yang diketik disimpan ke tabel `profil` di Supabase, jadi sapaan dan data akun mengikuti. Tiap NIM punya halaman, sapaan, dan riwayat sendiri. Tombol **Keluar** ada di kanan atas Beranda.
+1. Di halaman **Masuk**, isi **Nama Lengkap**, **NIM/NIDN**, dan **Kata Sandi** (minimal 6 karakter) — ketiganya **wajib**. Login baru diproses kalau semuanya terisi. Halaman login **selalu tampil saat aplikasi dibuka** (sesi tidak disimpan otomatis), jadi tidak akan langsung masuk ke Beranda sebelum data diisi. NIM pertama kali yang belum terdaftar otomatis dibuatkan akun; NIM yang sudah terdaftar langsung masuk setelah kata sandinya benar. Nama & NIM yang diketik disimpan ke tabel `profil` di Supabase, jadi sapaan dan data akun mengikuti. Tiap NIM punya halaman, sapaan, dan riwayat sendiri. Tombol **Keluar** ada di kanan atas Beranda.
 2. Dari **Beranda**, klik kartu barang atau banner **Smart Match** untuk membuka detail, lalu **Kirim Pengajuan Klaim**.
 3. Tombol **+ Lapor**, **Riwayat**, dan **Feedback** di navigasi bawah semuanya berfungsi.
 4. Di halaman pencarian, ketik nama barang atau pilih chip kategori untuk memfilter hasil.
