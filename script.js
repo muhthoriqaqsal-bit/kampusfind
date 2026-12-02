@@ -840,11 +840,20 @@
     return !!data;
   }
 
-  async function setelahLoginSupabase(session) {
+  async function setelahLoginSupabase(session, nama, nim) {
     if (!session || !session.user) {
       throw new Error('Sesi login tidak ditemukan. Coba lagi.');
     }
     userId = session.user.id;
+    // Nama & NIM yang diisi saat login disimpan ke tabel profil di Supabase.
+    if (nama) {
+      const { error } = await db.from(tabelProfil).upsert({
+        id: userId,
+        nama: nama,
+        nim: nim || null
+      }, { onConflict: 'id' });
+      if (error) console.warn('[KampusFind] Gagal simpan profil:', error.message);
+    }
     const statusEl = document.getElementById('data-status');
     if (statusEl) {
       statusEl.textContent = 'Tersambung Supabase';
@@ -857,6 +866,8 @@
   }
 
   async function loginDenganSupabase(nama, nim, pw) {
+    if (!nama) throw new Error('Nama lengkap wajib diisi.');
+
     const nimEmail = nim.replace(/[^a-zA-Z0-9._-]/g, '');
     const email = nimEmail + '@' + EMAIL_DOMAIN;
     let terdaftar = null;
@@ -871,22 +882,17 @@
     if (terdaftar === true) {
       const { data, error } = await db.auth.signInWithPassword({ email, password: pw });
       if (error) throw new Error('NIM/NIDN atau kata sandi salah.');
-      await setelahLoginSupabase(data.session);
+      await setelahLoginSupabase(data.session, nama, nim);
       return;
     }
 
-    // Kalau nama kosong (mungkin akun lama) atau RPC tidak tersedia,
-    // coba masuk dulu sebelum membuat akun baru.
-    if (!nama || terdaftar === null) {
+    // Kalau RPC tidak tersedia, coba masuk dulu sebelum membuat akun baru.
+    if (terdaftar === null) {
       const { data: cobaMasuk, error: cobaMasukError } = await db.auth.signInWithPassword({ email, password: pw });
       if (!cobaMasukError && cobaMasuk.session) {
-        await setelahLoginSupabase(cobaMasuk.session);
+        await setelahLoginSupabase(cobaMasuk.session, nama, nim);
         return;
       }
-    }
-
-    if (!nama) {
-      throw new Error('Nama lengkap wajib diisi untuk membuat akun baru. Jika sudah punya akun, periksa kembali kata sandi.');
     }
 
     const { data: signUpData, error: signUpError } = await db.auth.signUp({
@@ -901,7 +907,7 @@
       if (pesan.includes('already') || pesan.includes('registered') || pesan.includes('exists')) {
         const { data: signInData, error: signInError } = await db.auth.signInWithPassword({ email, password: pw });
         if (signInError) throw new Error('NIM/NIDN atau kata sandi salah.');
-        await setelahLoginSupabase(signInData.session);
+        await setelahLoginSupabase(signInData.session, nama, nim);
         return;
       }
       throw new Error(signUpError.message || 'Gagal membuat akun.');
@@ -914,23 +920,13 @@
       if (akunSudahAda) {
         const { data: signInData, error: signInError } = await db.auth.signInWithPassword({ email, password: pw });
         if (signInError) throw new Error('NIM/NIDN atau kata sandi salah.');
-        await setelahLoginSupabase(signInData.session);
+        await setelahLoginSupabase(signInData.session, nama, nim);
         return;
       }
       throw new Error('Akun dibuat, tetapi email konfirmasi masih aktif. Nonaktifkan "Confirm email" di Supabase Authentication → Providers → Email, lalu masuk lagi.');
     }
 
-    // Pastikan profil tersimpan (trigger SQL biasanya sudah membuatnya).
-    const userBaru = signUpData.user;
-    if (userBaru) {
-      const { error: profilError } = await db.from(tabelProfil).upsert({
-        id: userBaru.id,
-        nama: nama,
-        nim: nim
-      }, { onConflict: 'id' });
-      if (profilError) console.warn('[KampusFind] Gagal simpan profil:', profilError.message);
-    }
-    await setelahLoginSupabase(signUpData.session);
+    await setelahLoginSupabase(signUpData.session, nama, nim);
   }
 
   async function loginLokal(nama, nim, pw) {
@@ -941,11 +937,10 @@
       if (profilTersimpan.passwordHash !== hash) {
         throw new Error('NIM/NIDN atau kata sandi salah.');
       }
-      profilSaya = profilTersimpan;
+      // Nama yang diisi saat login dipakai dan disimpan.
+      profilSaya = Object.assign({}, profilTersimpan, { nama: nama });
+      simpanProfilLokal(profilSaya);
     } else {
-      if (!nama) {
-        throw new Error('Nama lengkap wajib diisi untuk membuat akun baru.');
-      }
       profilSaya = {
         id: 'local-' + nim,
         nama: nama,
@@ -973,6 +968,7 @@
     const nim = (document.getElementById('login-id').value || '').trim();
     const pw = document.getElementById('login-password').value || '';
 
+    if (!nama) { tampilkanErrorLogin('Nama lengkap wajib diisi.'); return; }
     if (!nim) { tampilkanErrorLogin('NIM/NIDN wajib diisi.'); return; }
     if (!/^[a-zA-Z0-9._-]+$/.test(nim)) {
       tampilkanErrorLogin('NIM/NIDN hanya boleh berisi huruf, angka, titik, garis bawah, atau strip.');

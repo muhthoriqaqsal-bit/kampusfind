@@ -3,7 +3,7 @@
 Buka **`index.html`** langsung di browser (Chrome / Edge / Firefox). Tidak perlu install apa pun. Aplikasi tetap jalan tanpa internet memakai `localStorage`; kalau Supabase sudah diisi, data laporan/foto/notifikasi tersinkron lewat internet.
 
 ## Cara pakai singkat
-1. Di halaman **Masuk**, isi **Nama Lengkap**, **NIM/NIDN**, dan **Kata Sandi** (minimal 6 karakter), lalu klik **Masuk Sekarang**. NIM pertama kali yang belum terdaftar otomatis dibuatkan akun; NIM yang sudah terdaftar cukup diisi bersama kata sandinya (nama boleh dikosongkan). Tiap NIM punya halaman, sapaan, dan riwayat sendiri. Tombol **Keluar** ada di kanan atas Beranda.
+1. Di halaman **Masuk**, isi **Nama Lengkap**, **NIM/NIDN**, dan **Kata Sandi** (minimal 6 karakter) — ketiganya **wajib**. Login baru diproses kalau semuanya terisi. NIM pertama kali yang belum terdaftar otomatis dibuatkan akun; NIM yang sudah terdaftar langsung masuk setelah kata sandinya benar. Nama & NIM yang diketik disimpan ke tabel `profil` di Supabase, jadi sapaan dan data akun mengikuti. Tiap NIM punya halaman, sapaan, dan riwayat sendiri. Tombol **Keluar** ada di kanan atas Beranda.
 2. Dari **Beranda**, klik kartu barang atau banner **Smart Match** untuk membuka detail, lalu **Kirim Pengajuan Klaim**.
 3. Tombol **+ Lapor**, **Riwayat**, dan **Feedback** di navigasi bawah semuanya berfungsi.
 4. Di halaman pencarian, ketik nama barang atau pilih chip kategori untuk memfilter hasil.
@@ -36,7 +36,7 @@ Perubahan di blok itu otomatis mengubah `<title>`, meta, teks ber-`data-text`, d
 ## Database user & feedback (Kritik & Saran)
 Jalankan `supabase-user-feedback.sql` di **SQL Editor** **setelah** `supabase-schema.sql` berhasil. File ini membuat:
 
-- `public.profil` — `id` = `auth.users.id`, `nim`, `nama`, `role`, `avatar_url`. Profil dibuat otomatis lewat trigger saat akun baru dibuat, dan **NIM dibuat unik** supaya satu NIM = satu akun. Kata sandi tetap diurus Supabase Auth, **tidak** disimpan di tabel ini.
+- `public.profil` — `id` = `auth.users.id`, `nim`, `nama`, `role`, `avatar_url`. Profil dibuat otomatis lewat trigger saat akun baru dibuat, lalu nama & NIM yang diisi di form login ikut diperbarui ke tabel ini setiap kali masuk. **NIM dibuat unik** supaya satu NIM = satu akun. Kata sandi tetap diurus Supabase Auth, **tidak** disimpan di tabel ini.
 - `public.feedback` — `id`, `user_id`, `rating` (1–5 bintang), `isi` (kritik/saran), `dibaca`, `created_at`. Sesuai dengan form **Kritik & Saran Layanan**.
 - RLS: tiap user hanya bisa membaca/mengubah profilnya sendiri. Fungsi `nim_terdaftar()` mengecek NIM saat login tanpa membocorkan data profil (hanya `true/false`). Feedback hanya bisa dilihat/diubah/dihapus oleh pemiliknya; admin melihat semua lewat Table Editor.
 - Realtime aktif untuk kedua tabel.

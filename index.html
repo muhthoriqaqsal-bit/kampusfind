@@ -94,27 +94,27 @@
       </div>
       <form class="login-card" id="login-form" novalidate>
         <h2>Masuk Akun Kampus</h2>
-        <p class="muted">Isi data diri Anda. Akun baru dibuat otomatis saat pertama kali masuk.</p>
+        <p class="muted">Semua kolom wajib diisi. Akun baru dibuat otomatis saat pertama kali masuk.</p>
         <div class="form-stack">
           <label class="field">
             <span class="field-label">Nama Lengkap</span>
             <span class="input-wrap">
               <span class="input-icon"><svg width="16" height="16"><use href="#i-user"/></svg></span>
-              <input id="login-nama" type="text" autocomplete="name" placeholder="Contoh: Andi Saputra">
+              <input id="login-nama" type="text" autocomplete="name" placeholder="Contoh: Andi Saputra" required>
             </span>
           </label>
           <label class="field">
             <span class="field-label">NIM / NIDN</span>
             <span class="input-wrap">
               <span class="input-icon"><svg width="16" height="16"><use href="#i-user"/></svg></span>
-              <input id="login-id" type="text" inputmode="numeric" autocomplete="username" placeholder="2025150065">
+              <input id="login-id" type="text" inputmode="numeric" autocomplete="username" placeholder="2025150065" required>
             </span>
           </label>
           <div class="field">
             <label class="field-label" for="login-password">Kata Sandi</label>
             <span class="input-wrap">
               <span class="input-icon"><svg width="16" height="16"><use href="#i-lock"/></svg></span>
-              <input id="login-password" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter">
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" required>
               <button class="input-action" id="toggle-password" type="button" aria-label="Tampilkan kata sandi">
                 <svg width="16" height="16"><use href="#i-eye"/></svg>
               </button>
@@ -124,7 +124,7 @@
         <button class="btn btn-primary btn-block" id="login-submit" type="submit" style="margin-top:16px">
           Masuk Sekarang <svg width="16" height="16"><use href="#i-arrow"/></svg>
         </button>
-        <p class="login-hint">Sudah punya akun? Cukup isi NIM dan kata sandi. Nama lengkap dipakai saat membuat akun baru.</p>
+        <p class="login-hint">Nama lengkap, NIM, dan kata sandi wajib diisi. Nama &amp; NIM disimpan ke profil akun di Supabase.</p>
         <div class="alert alert-error" id="login-error" role="alert">
           <svg width="16" height="16"><use href="#i-alert"/></svg>
           <span id="login-error-text">NIM/NIDN tidak terdaftar atau kata sandi salah.</span>
