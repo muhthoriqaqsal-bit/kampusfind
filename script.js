@@ -865,6 +865,20 @@
     showScreen('screen-home');
   }
 
+  function pesanAuthError(error) {
+    const pesan = String((error && error.message) || '').toLowerCase();
+    if (pesan.includes('rate limit') || pesan.includes('too many')) {
+      return 'Batas kirim email Supabase tercapai. Matikan "Confirm email" di Authentication → Providers → Email, tunggu beberapa menit, lalu coba lagi.';
+    }
+    if (pesan.includes('not confirmed') || pesan.includes('email not confirmed')) {
+      return 'Email akun belum dikonfirmasi. Matikan "Confirm email" di Supabase, atau konfirmasi user di Authentication → Users.';
+    }
+    if (pesan.includes('invalid login') || pesan.includes('invalid credentials') || pesan.includes('invalid password')) {
+      return 'NIM/NIDN atau kata sandi salah.';
+    }
+    return (error && error.message) || 'Login gagal. Coba lagi.';
+  }
+
   async function loginDenganSupabase(nama, nim, pw) {
     if (!nama) throw new Error('Nama lengkap wajib diisi.');
 
@@ -881,7 +895,7 @@
 
     if (terdaftar === true) {
       const { data, error } = await db.auth.signInWithPassword({ email, password: pw });
-      if (error) throw new Error('NIM/NIDN atau kata sandi salah.');
+      if (error) throw new Error(pesanAuthError(error));
       await setelahLoginSupabase(data.session, nama, nim);
       return;
     }
@@ -902,15 +916,18 @@
     });
 
     if (signUpError) {
-      // Bisa jadi akun sudah ada (mis. RPC belum dipasang). Coba login.
-      const pesan = String(signUpError.message || '').toLowerCase();
-      if (pesan.includes('already') || pesan.includes('registered') || pesan.includes('exists')) {
-        const { data: signInData, error: signInError } = await db.auth.signInWithPassword({ email, password: pw });
-        if (signInError) throw new Error('NIM/NIDN atau kata sandi salah.');
+      // Coba masuk dulu: akun bisa saja sudah ada, atau pendaftaran gagal
+      // hanya karena batas kirim email Supabase.
+      const { data: signInData, error: signInError } = await db.auth.signInWithPassword({ email, password: pw });
+      if (!signInError && signInData.session) {
         await setelahLoginSupabase(signInData.session, nama, nim);
         return;
       }
-      throw new Error(signUpError.message || 'Gagal membuat akun.');
+      const pesan = String(signUpError.message || '').toLowerCase();
+      if (pesan.includes('already') || pesan.includes('registered') || pesan.includes('exists')) {
+        throw new Error('NIM/NIDN atau kata sandi salah.');
+      }
+      throw new Error(pesanAuthError(signUpError));
     }
 
     if (!signUpData.session) {
@@ -919,7 +936,7 @@
         && signUpData.user.identities.length === 0;
       if (akunSudahAda) {
         const { data: signInData, error: signInError } = await db.auth.signInWithPassword({ email, password: pw });
-        if (signInError) throw new Error('NIM/NIDN atau kata sandi salah.');
+        if (signInError) throw new Error(pesanAuthError(signInError));
         await setelahLoginSupabase(signInData.session, nama, nim);
         return;
       }

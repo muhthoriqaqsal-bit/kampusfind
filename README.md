@@ -43,6 +43,16 @@ Jalankan `supabase-user-feedback.sql` di **SQL Editor** **setelah** `supabase-sc
 
 Form feedback di aplikasi sudah disambungkan: tombol **Kirim Feedback** menyimpan rating + isi ke tabel `feedback` (atau `localStorage` kalau Supabase belum aktif). Nama tabel ada di `supabase-config.js` sebagai `tabelProfil` dan `tabelFeedback`.
 
+## Kalau muncul "Email rate limit exceeded"
+Pesan ini datang dari Supabase, bukan dari aplikasi. Artinya Supabase masih mencoba mengirim email konfirmasi saat pendaftaran dan batas kirim email per jam sudah habis.
+
+1. Buka **Authentication → Sign In / Providers → Email**, lalu **matikan Confirm email** (OFF). Kalau Confirm email mati, pendaftaran tidak mengirim email sehingga batas ini tidak terpakai.
+2. Kalau perlu, buka **Authentication → Rate Limits** dan naikkan **Email sends per hour** (atau tunggu ±1 jam sampai batasnya reset).
+3. Cek **Authentication → Users**. Akun yang dibuat saat Confirm email masih ON bisa berstatus belum terkonfirmasi — konfirmasi manual user tersebut atau hapus lalu daftar ulang setelah Confirm email dimatikan.
+4. Pastikan `supabase-user-feedback.sql` sudah dijalankan, supaya fungsi `nim_terdaftar()` ada dan aplikasi tidak salah mengira NIM lama sebagai akun baru.
+
+Aplikasi sekarang juga mencoba masuk dulu dengan kata sandi yang diisi ketika pendaftaran gagal, jadi akun yang sudah ada tetap bisa dipakai walau batas email sedang penuh.
+
 ## Deploy ke Vercel (supaya dapat link https)
 Alamat `file:///C:/.../index.html` hanya berlaku di komputer sendiri. Supaya bisa dibuka orang lain, publish ke Vercel:
 
